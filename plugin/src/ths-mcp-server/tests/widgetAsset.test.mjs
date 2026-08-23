@@ -4,8 +4,9 @@ import { resolve } from "node:path";
 import test from "node:test";
 import { Script } from "node:vm";
 
-const widgetPath = resolve("..", "..", "tonghuasun-codex", "ui", "candle-chart.html");
-const pluginUiRoot = resolve("..", "..", "tonghuasun-codex", "ui");
+const pluginRoot = resolve("..", "..", "..", "plugins", "tonghuasun-codex");
+const widgetPath = resolve(pluginRoot, "ui", "candle-chart.html");
+const pluginUiRoot = resolve(pluginRoot, "ui");
 
 test("K 线组件构建为自包含 HTML", () => {
   const html = readFileSync(widgetPath, "utf8");
@@ -17,7 +18,7 @@ test("K 线组件构建为自包含 HTML", () => {
 });
 
 test("订阅中心构建为可调用 MCP 工具的自包含 HTML", () => {
-  const html = readFileSync(resolve("..", "..", "tonghuasun-codex", "ui", "subscription-center.html"), "utf8");
+  const html = readFileSync(resolve(pluginUiRoot, "subscription-center.html"), "utf8");
   assert.match(html, /同花顺订阅中心/);
   assert.match(html, /订阅服务未连接/);
   assert.match(html, /本地行情和已有授权不受影响/);
@@ -56,7 +57,7 @@ for (const [title, fileName, expectedTool] of [
 }
 
 test("配置器支持显式轮换本机访问令牌", () => {
-  const script = readFileSync(resolve("..", "..", "tonghuasun-codex", "scripts", "configure.mjs"), "utf8");
+  const script = readFileSync(resolve(pluginRoot, "scripts", "configure.mjs"), "utf8");
   assert.match(script, /--rotate-token/);
   assert.match(script, /localAccessTokenRotated/);
 });

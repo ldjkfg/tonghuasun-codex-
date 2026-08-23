@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const pluginRoot = resolve(projectRoot, "..", "..", "tonghuasun-codex");
+const pluginRoot = resolve(projectRoot, "..", "..", "..", "plugins", "tonghuasun-codex");
 
 rmSync(resolve(projectRoot, "dist"), { recursive: true, force: true });
 execFileSync(process.execPath, [resolve(projectRoot, "node_modules", "typescript", "bin", "tsc"), "-p", "tsconfig.json"], {

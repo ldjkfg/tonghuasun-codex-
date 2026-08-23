@@ -35,8 +35,8 @@ jobs:
       - name: 测试 Python SDK
         shell: bash
         run: |
-          export PYTHONPATH="$PWD/plugin/tonghuasun-codex/sdk/python/src"
-          python -m unittest discover plugin/tonghuasun-codex/sdk/python/tests -v
+          export PYTHONPATH="$PWD/plugins/tonghuasun-codex/sdk/python/src"
+          python -m unittest discover plugins/tonghuasun-codex/sdk/python/tests -v
 
   secret-scan:
     runs-on: ubuntu-latest

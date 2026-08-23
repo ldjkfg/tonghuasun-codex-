@@ -15,11 +15,12 @@ __pycache__/
 *.key
 
 .mcp.json
-plugin/tonghuasun-codex/payload/*
-!plugin/tonghuasun-codex/payload/README.md
-!plugin/tonghuasun-codex/payload/manifest.json
-!plugin/tonghuasun-codex/payload/ths-plugin/
-!plugin/tonghuasun-codex/payload/ths-plugin/*
+!plugins/tonghuasun-codex/.mcp.json
+plugins/tonghuasun-codex/payload/*
+!plugins/tonghuasun-codex/payload/README.md
+!plugins/tonghuasun-codex/payload/manifest.json
+!plugins/tonghuasun-codex/payload/ths-plugin/
+!plugins/tonghuasun-codex/payload/ths-plugin/*
 
 .idea/
 .vs/

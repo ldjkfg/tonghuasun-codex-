@@ -24,12 +24,12 @@ npm test
 
 构建结果：
 
-- `plugin/tonghuasun-codex/scripts/configure.mjs`
-- `plugin/tonghuasun-codex/ui/candle-chart.html`
-- `plugin/tonghuasun-codex/ui/data-table.html`
-- `plugin/tonghuasun-codex/ui/order-flow-watch.html`
-- `plugin/tonghuasun-codex/ui/subscription-center.html`
-- `plugin/tonghuasun-codex/ui/trade-panel.html`
+- `plugins/tonghuasun-codex/scripts/configure.mjs`
+- `plugins/tonghuasun-codex/ui/candle-chart.html`
+- `plugins/tonghuasun-codex/ui/data-table.html`
+- `plugins/tonghuasun-codex/ui/order-flow-watch.html`
+- `plugins/tonghuasun-codex/ui/subscription-center.html`
+- `plugins/tonghuasun-codex/ui/trade-panel.html`
 
 上述构建产物属于公开源码。需要连接同花顺客户端时，请使用同时包含已签名专用
 连接组件的完整发行版。

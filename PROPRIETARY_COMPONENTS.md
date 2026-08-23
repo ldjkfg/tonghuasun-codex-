@@ -12,5 +12,5 @@
 - 签名密钥、服务凭据和用户本机配置。
 
 同花顺连接组件编译产物采用
-[独立二进制许可](plugin/tonghuasun-codex/NATIVE_COMPONENT_LICENSE.md)，不改变
+[独立二进制许可](plugins/tonghuasun-codex/NATIVE_COMPONENT_LICENSE.md)，不改变
 Codex 插件源码的开源许可。服务端由项目维护者独立运营，不属于公开发行内容。

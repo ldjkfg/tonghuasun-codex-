@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "tonghuasun": {
+      "type": "http",
+      "title": "同花顺行情",
+      "description": "连接本机同花顺插件提供的 Streamable HTTP MCP 服务。",
+      "url": "http://127.0.0.1:17180/mcp",
+      "http_headers": {
+        "X-Tonghuasun-Codex-Token": "CONFIGURE_REQUIRED"
+      }
+    }
+  }
+}

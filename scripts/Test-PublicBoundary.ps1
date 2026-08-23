@@ -4,7 +4,6 @@ param()
 $ErrorActionPreference = "Stop"
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
 $forbiddenNames = @(
-    ".mcp.json",
     ".env.local"
 )
 $forbiddenExtensions = @(
@@ -19,9 +18,11 @@ $forbiddenExtensions = @(
     ".slnx"
 )
 $violations = [System.Collections.Generic.List[string]]::new()
-$binaryRoot = "plugin/tonghuasun-codex/payload/ths-plugin/"
-$payloadManifestRelativePath = "plugin/tonghuasun-codex/payload/manifest.json"
-$payloadReadmeRelativePath = "plugin/tonghuasun-codex/payload/README.md"
+$pluginRootRelativePath = "plugins/tonghuasun-codex"
+$mcpConfigRelativePath = "$pluginRootRelativePath/.mcp.json"
+$binaryRoot = "$pluginRootRelativePath/payload/ths-plugin/"
+$payloadManifestRelativePath = "$pluginRootRelativePath/payload/manifest.json"
+$payloadReadmeRelativePath = "$pluginRootRelativePath/payload/README.md"
 
 $candidatePaths = & git -C $repositoryRoot ls-files --cached --others --exclude-standard
 if ($LASTEXITCODE -ne 0) {
@@ -35,6 +36,9 @@ $candidatePaths | ForEach-Object {
         if ($fileName -in $forbiddenNames -or $extension -in $forbiddenExtensions) {
             $violations.Add($relativePath)
         }
+        if ($fileName -eq ".mcp.json" -and $relativePath -ne $mcpConfigRelativePath) {
+            $violations.Add($relativePath)
+        }
         if ($relativePath.StartsWith("server/", [StringComparison]::OrdinalIgnoreCase)) {
             $violations.Add($relativePath)
         }
@@ -44,7 +48,7 @@ $candidatePaths | ForEach-Object {
         if ($relativePath -match "(^|[\\/])(\.secrets|node_modules|dist|bin|obj|__pycache__)([\\/]|$)") {
             $violations.Add($relativePath)
         }
-        if ($relativePath.StartsWith("plugin/tonghuasun-codex/payload/", [StringComparison]::OrdinalIgnoreCase) -and
+        if ($relativePath.StartsWith("$pluginRootRelativePath/payload/", [StringComparison]::OrdinalIgnoreCase) -and
             $relativePath -ne $payloadManifestRelativePath -and
             $relativePath -ne $payloadReadmeRelativePath -and
             -not $relativePath.StartsWith($binaryRoot, [StringComparison]::OrdinalIgnoreCase)) {
@@ -83,9 +87,33 @@ Get-ChildItem -LiteralPath $binaryDirectory -File | ForEach-Object {
     }
 }
 
-$binaryLicensePath = Join-Path $repositoryRoot "plugin/tonghuasun-codex/NATIVE_COMPONENT_LICENSE.md"
+$binaryLicensePath = Join-Path $repositoryRoot "$pluginRootRelativePath/NATIVE_COMPONENT_LICENSE.md"
 if (-not (Test-Path -LiteralPath $binaryLicensePath -PathType Leaf)) {
-    $violations.Add("plugin/tonghuasun-codex/NATIVE_COMPONENT_LICENSE.md")
+    $violations.Add("$pluginRootRelativePath/NATIVE_COMPONENT_LICENSE.md")
+}
+
+$mcpConfigPath = Join-Path $repositoryRoot $mcpConfigRelativePath
+$mcpConfigText = Get-Content -LiteralPath $mcpConfigPath -Raw -Encoding UTF8
+$mcpConfig = $mcpConfigText | ConvertFrom-Json
+$mcpServer = $mcpConfig.mcpServers.tonghuasun
+if ($mcpServer.type -ne "http" -or
+    $mcpServer.url -ne "http://127.0.0.1:17180/mcp" -or
+    $mcpServer.http_headers.'X-Tonghuasun-Codex-Token' -ne "CONFIGURE_REQUIRED" -or
+    $mcpConfigText -match "(?i)\b[a-f0-9]{64}\b") {
+    $violations.Add("$mcpConfigRelativePath::必须是无真实令牌的本机安装占位配置")
+}
+
+$marketplaceRelativePath = ".agents/plugins/marketplace.json"
+$marketplacePath = Join-Path $repositoryRoot $marketplaceRelativePath
+$marketplace = Get-Content -LiteralPath $marketplacePath -Raw -Encoding UTF8 | ConvertFrom-Json
+$marketplacePlugin = @($marketplace.plugins) | Where-Object name -eq "tonghuasun-codex" | Select-Object -First 1
+if ($marketplace.name -ne "tonghuasun-codex" -or
+    $marketplacePlugin.source.source -ne "local" -or
+    $marketplacePlugin.source.path -ne "./plugins/tonghuasun-codex" -or
+    $marketplacePlugin.policy.installation -ne "AVAILABLE" -or
+    $marketplacePlugin.policy.authentication -ne "ON_INSTALL" -or
+    $marketplacePlugin.category -ne "Finance") {
+    $violations.Add("$marketplaceRelativePath::插件市场入口无效")
 }
 
 if ($violations.Count -gt 0) {
@@ -93,7 +121,7 @@ if ($violations.Count -gt 0) {
     throw "公开仓库包含禁止文件：$([Environment]::NewLine)$details"
 }
 
-$manifestPath = Join-Path $repositoryRoot "plugin/tonghuasun-codex/.codex-plugin/plugin.json"
+$manifestPath = Join-Path $repositoryRoot "$pluginRootRelativePath/.codex-plugin/plugin.json"
 $manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
 if ($manifest.license -ne "AGPL-3.0-only") {
     throw "插件清单许可证必须是 AGPL-3.0-only。"

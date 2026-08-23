@@ -1,0 +1,20 @@
+{
+  "name": "tonghuasun-codex",
+  "interface": {
+    "displayName": "同花顺 Codex"
+  },
+  "plugins": [
+    {
+      "name": "tonghuasun-codex",
+      "source": {
+        "source": "local",
+        "path": "./plugins/tonghuasun-codex"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Finance"
+    }
+  ]
+}

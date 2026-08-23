@@ -3,4 +3,4 @@
 *.png binary
 *.zip binary
 *.dll binary
-plugin/tonghuasun-codex/payload/ths-plugin/** binary
+plugins/tonghuasun-codex/payload/ths-plugin/** binary
