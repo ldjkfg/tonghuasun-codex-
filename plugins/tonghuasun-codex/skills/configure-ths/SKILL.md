@@ -28,6 +28,7 @@ description: 配置、检查、修复或卸载 tonghuasun-codex 的本地同花�
    ```
 
 4. 配置完成后请用户启动同花顺。再次执行 `status --json`，确认 `endpointPublished=true`、端点端口与 `mcpUrl` 一致且映射全部健康。
+5. 验证成功后，根据 `startupGuide` 用简短中文介绍 MCP、REST API、OpenAPI 和实时 WebSocket 的用途与地址。说明这些入口只监听本机且需要本机访问令牌，但不要输出令牌。
 
 ## 订阅服务
 

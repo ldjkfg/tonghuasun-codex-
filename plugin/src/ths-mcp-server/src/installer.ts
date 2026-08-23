@@ -162,7 +162,37 @@ function configure(options: CliOptions): Record<string, unknown> {
     configPath,
     mcpConfigPath,
     localAccessTokenRotated: options.rotateToken === true,
+    startupGuide: createStartupGuide(port),
     nextAction: "请启动同花顺；若 Codex 已打开，请新建任务以重新加载 MCP。"
+  };
+}
+
+function createStartupGuide(port: number): Record<string, unknown> {
+  return {
+    title: "同花顺启动后可使用以下本机入口：",
+    endpoints: [
+      {
+        name: "MCP",
+        url: `http://127.0.0.1:${port}/mcp`,
+        usage: "供 Codex 加载和调用同花顺工具。"
+      },
+      {
+        name: "REST API",
+        url: `http://127.0.0.1:${port}/api/v2`,
+        usage: "供本机程序通过 HTTP 调用接口。"
+      },
+      {
+        name: "OpenAPI",
+        url: `http://127.0.0.1:${port}/openapi/v2.json`,
+        usage: "查看 REST API 的接口定义。"
+      },
+      {
+        name: "实时 WebSocket",
+        url: `ws://127.0.0.1:${port}/api/v2/realtime/ws`,
+        usage: "订阅实时行情和事件推送。"
+      }
+    ],
+    notice: "以上入口仅监听本机，访问时需要本机访问令牌。"
   };
 }
 
@@ -267,6 +297,7 @@ function readStatus(): Record<string, unknown> {
         }
       : null,
     endpoint,
+    startupGuide: config ? createStartupGuide(config.preferredPort) : null,
     mappings,
     healthyMappings: mappings.filter((item) => item.healthy).length,
     totalMappings: mappings.length

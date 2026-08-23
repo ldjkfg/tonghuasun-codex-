@@ -6,6 +6,9 @@
 仓库市场清单位于 `../../.agents/plugins/marketplace.json`。安装完成后，在 Codex
 新任务中输入“配置同花顺插件”，配置技能会检查本机状态并引导完成部署。
 
+同花顺启动并通过状态检查后，配置技能会简要说明 MCP、REST API、OpenAPI 和实时
+WebSocket 的本机地址与用途，不会在对话中显示本机访问令牌。
+
 ## 安全配置
 
 仓库只保留 `.mcp.example.json`。安装器会在用户明确执行配置时按设备生成本地
