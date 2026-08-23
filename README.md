@@ -18,19 +18,84 @@ Codex 插件源码采用 AGPL-3.0-only 许可证。同花顺连接组件仅提�
 同花顺连接组件源码不在本仓库提供，详细范围见
 [组件与授权范围](PROPRIETARY_COMPONENTS.md)。
 
-## 安装
+## Codex 插件安装
 
-先安装 Git 和 Node.js 20+，然后执行：
+### 安装前准备
+
+- Windows 10 或 Windows 11；
+- 已安装并可正常登录的同花顺远航版；
+- 已安装 Codex 桌面端，并可在 PowerShell 中使用 `codex` 命令；
+- 已安装 Git 和 Node.js 20 或更高版本。
+
+### 第一步：下载仓库
+
+在 PowerShell 中执行：
 
 ```powershell
 git clone https://github.com/zhuyifang/tonghuasun-codex.git
 cd tonghuasun-codex
+```
+
+后续命令都需要在 `tonghuasun-codex` 仓库根目录中执行。
+
+### 第二步：添加插件市场
+
+```powershell
 codex plugin marketplace add .
+```
+
+该命令会将当前仓库注册为名为 `tonghuasun-codex` 的本地插件市场。首次安装时执行
+一次即可。
+
+### 第三步：安装 Codex 插件
+
+```powershell
 codex plugin add tonghuasun-codex@tonghuasun-codex
 ```
 
-安装完成后，在 Codex 新任务中输入“配置同花顺插件”。配置过程中需要先正常退出
-同花顺；配置完成后重新启动同花顺，Codex 即可加载本机 MCP 工具。
+可以使用以下命令确认插件已经出现在 Codex 插件列表中：
+
+```powershell
+codex plugin list
+```
+
+### 第四步：完成首次配置
+
+1. 正常退出同花顺，确认同花顺主程序已经完全关闭；
+2. 在 Codex 中新建任务；
+3. 输入“配置同花顺插件”；
+4. Codex 会检查同花顺安装目录、部署连接组件，并生成仅供本机使用的访问令牌；
+5. 如果没有自动找到同花顺，按提示提供同花顺安装目录即可。
+
+不要手工修改插件映射、端口或访问令牌，统一通过“配置同花顺插件”或“修复同花顺
+插件”完成。
+
+### 第五步：启动并验证
+
+1. 通过同花顺桌面快捷方式或开始菜单正常启动同花顺；
+2. 如果 Codex 在安装前已经打开，请新建任务，让 Codex 重新加载插件；
+3. 输入“检查同花顺插件状态”；
+4. 状态检查会确认本机端点已经发布、端口一致且组件映射全部健康；
+5. 验证成功后，Codex 会简要显示 MCP、REST API、OpenAPI 和实时 WebSocket 的
+   本机地址与用途。
+
+完成后即可尝试输入：
+
+- “查看我的持仓和各账户资产汇总”；
+- “查看 600519 的证券资料和 K 线”；
+- “持续盯盘这只股票的逐笔成交与委托变化”。
+
+### 更新插件
+
+在仓库根目录执行：
+
+```powershell
+git pull
+codex plugin add tonghuasun-codex@tonghuasun-codex
+```
+
+更新后请新建 Codex 任务。如果发行包包含新的同花顺连接组件，请先正常退出同花顺，
+再输入“修复同花顺插件”，完成后重新启动同花顺。
 
 ## 启动后的本机入口
 
