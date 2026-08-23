@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>同花顺订阅中心</title>
+    <style>/*__WIDGET_CSS__*/</style>
+  </head>
+  <body>
+    <main class="widget" aria-live="polite">
+      <header class="status-summary">
+        <div class="status-copy">
+          <strong id="account-title">正在读取订阅状态</strong>
+          <span id="account-detail">设备 · —</span>
+        </div>
+        <div class="status-actions">
+          <span id="entitlement-badge" class="badge free">基础版</span>
+          <button id="sync" class="quiet-button" type="button">刷新</button>
+        </div>
+      </header>
+
+      <section id="feedback" class="feedback hidden" role="status">
+        <strong id="feedback-title">订阅服务未连接</strong>
+        <span id="feedback-detail">登录与购买暂不可用，本地行情和已有授权不受影响。</span>
+      </section>
+
+      <section id="link-panel" class="action-row hidden">
+        <div>
+          <strong id="link-title">请在浏览器中完成登录</strong>
+          <span id="link-detail">完成后会自动连接到当前设备</span>
+        </div>
+        <a id="action-link" class="primary-button compact" target="_blank" rel="noopener noreferrer">打开登录页面</a>
+      </section>
+
+      <section id="purchase-panel" class="purchase-panel hidden" aria-label="订阅方案">
+        <div class="purchase-heading">
+          <strong>解锁完整数据能力</strong>
+          <span>全量底层数据、实时委托与量化 API</span>
+        </div>
+        <div class="plans">
+          <button id="monthly" class="plan" type="button">
+            <span>月付</span>
+            <strong id="monthly-price">¥38</strong>
+          </button>
+          <button id="yearly" class="plan preferred" type="button">
+            <span>年付 <em>省¥158</em></span>
+            <strong id="yearly-price">¥298</strong>
+          </button>
+        </div>
+      </section>
+
+      <footer>
+        <div class="account-actions">
+          <button id="login" class="primary-button" type="button">登录或注册</button>
+          <button id="logout" class="text-button hidden" type="button">退出当前设备</button>
+        </div>
+        <span id="pricing-summary">¥38/月 · ¥298/年 · 无其他套餐</span>
+      </footer>
+    </main>
+    <script>/*__WIDGET_SCRIPT__*/</script>
+  </body>
+</html>

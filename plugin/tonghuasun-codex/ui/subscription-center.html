@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>同花顺订阅中心</title>
+    <style>:root {
+  color-scheme: light dark;
+  --surface: #ffffff;
+  --soft: #f5f6f8;
+  --line: #e2e5ea;
+  --text: #171a21;
+  --muted: #697284;
+  --accent: #d94b47;
+  --accent-soft: #fff2f1;
+  --positive: #16825b;
+  --positive-soft: #edf8f3;
+  --warning: #8b5b13;
+  --warning-soft: #fff8e8;
+  font-family: Inter, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  color: var(--text);
+  background: transparent;
+}
+
+button, a { font: inherit; }
+
+.widget {
+  width: 100%;
+  padding: 14px 18px 12px;
+}
+
+.status-summary,
+.status-actions,
+.action-row,
+.plans,
+footer {
+  display: flex;
+  align-items: center;
+}
+
+.status-summary,
+.action-row,
+footer {
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.status-copy,
+.action-row > div,
+.purchase-heading,
+.feedback {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.status-copy strong { font-size: 16px; line-height: 1.35; }
+.status-copy span,
+.action-row span,
+.purchase-heading span,
+.feedback span,
+footer > span {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.status-actions { flex: 0 0 auto; gap: 8px; }
+
+.badge {
+  padding: 5px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.badge.free { color: var(--muted); background: var(--soft); }
+.badge.full { color: var(--positive); background: var(--positive-soft); }
+
+.feedback,
+.action-row,
+.purchase-panel {
+  margin-top: 12px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--soft);
+}
+
+.feedback.warning {
+  color: var(--warning);
+  border-color: color-mix(in srgb, var(--warning) 24%, transparent);
+  background: var(--warning-soft);
+}
+
+.feedback.success {
+  color: var(--positive);
+  border-color: color-mix(in srgb, var(--positive) 24%, transparent);
+  background: var(--positive-soft);
+}
+
+.feedback.error {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 25%, transparent);
+  background: var(--accent-soft);
+}
+
+.feedback strong,
+.action-row strong,
+.purchase-heading strong { font-size: 13px; }
+.feedback.warning span,
+.feedback.success span,
+.feedback.error span { color: currentColor; opacity: .86; }
+
+.action-row { background: var(--surface); }
+
+.purchase-panel {
+  display: grid;
+  grid-template-columns: minmax(170px, 1fr) minmax(260px, 1.15fr);
+  align-items: center;
+  gap: 14px;
+  background: var(--surface);
+}
+
+.plans { gap: 8px; }
+
+.plan {
+  display: flex;
+  min-width: 0;
+  min-height: 44px;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.plan:hover:not(:disabled),
+.plan:focus-visible { border-color: var(--accent); outline: none; }
+.plan.preferred { border-color: color-mix(in srgb, var(--accent) 42%, var(--line)); background: var(--accent-soft); }
+.plan span { font-size: 12px; font-weight: 700; white-space: nowrap; }
+.plan strong { font-size: 17px; }
+.plan em { color: var(--accent); font-size: 10px; font-style: normal; }
+
+footer {
+  min-height: 38px;
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 1px solid var(--line);
+}
+
+.account-actions { display: flex; align-items: center; gap: 10px; }
+footer > span { text-align: right; white-space: nowrap; }
+
+.primary-button,
+.quiet-button,
+.text-button {
+  border-radius: 9px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.primary-button {
+  padding: 8px 12px;
+  color: #ffffff;
+  font-weight: 700;
+  text-decoration: none;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+}
+
+.primary-button.compact { padding: 7px 10px; font-size: 12px; }
+.quiet-button { padding: 6px 9px; color: var(--text); border: 1px solid var(--line); background: transparent; }
+.text-button { padding: 6px 0; color: var(--muted); border: 0; background: transparent; }
+
+button:focus-visible,
+a:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 72%, white); outline-offset: 2px; }
+button:disabled { cursor: not-allowed; opacity: .48; }
+.hidden { display: none !important; }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: #181a20;
+    --soft: #20232b;
+    --line: #343944;
+    --text: #f2f4f8;
+    --muted: #a7afbe;
+    --accent-soft: #2a1b1d;
+    --positive-soft: #182a24;
+    --warning: #e2b35f;
+    --warning-soft: #292318;
+  }
+}
+
+@media (max-width: 600px) {
+  .widget { padding: 12px 14px 10px; }
+  .purchase-panel { grid-template-columns: 1fr; gap: 10px; }
+  .status-summary { align-items: flex-start; }
+  .status-actions { gap: 6px; }
+}
+
+@media (max-width: 420px) {
+  .plans { align-items: stretch; flex-direction: column; }
+  .action-row { align-items: flex-start; flex-direction: column; }
+  footer { align-items: flex-start; flex-direction: column; }
+  footer > span { text-align: left; }
+}
+</style>
+  </head>
+  <body>
+    <main class="widget" aria-live="polite">
+      <header class="status-summary">
+        <div class="status-copy">
+          <strong id="account-title">正在读取订阅状态</strong>
+          <span id="account-detail">设备 · —</span>
+        </div>
+        <div class="status-actions">
+          <span id="entitlement-badge" class="badge free">基础版</span>
+          <button id="sync" class="quiet-button" type="button">刷新</button>
+        </div>
+      </header>
+
+      <section id="feedback" class="feedback hidden" role="status">
+        <strong id="feedback-title">订阅服务未连接</strong>
+        <span id="feedback-detail">登录与购买暂不可用，本地行情和已有授权不受影响。</span>
+      </section>
+
+      <section id="link-panel" class="action-row hidden">
+        <div>
+          <strong id="link-title">请在浏览器中完成登录</strong>
+          <span id="link-detail">完成后会自动连接到当前设备</span>
+        </div>
+        <a id="action-link" class="primary-button compact" target="_blank" rel="noopener noreferrer">打开登录页面</a>
+      </section>
+
+      <section id="purchase-panel" class="purchase-panel hidden" aria-label="订阅方案">
+        <div class="purchase-heading">
+          <strong>解锁完整数据能力</strong>
+          <span>全量底层数据、实时委托与量化 API</span>
+        </div>
+        <div class="plans">
+          <button id="monthly" class="plan" type="button">
+            <span>月付</span>
+            <strong id="monthly-price">¥38</strong>
+          </button>
+          <button id="yearly" class="plan preferred" type="button">
+            <span>年付 <em>省¥158</em></span>
+            <strong id="yearly-price">¥298</strong>
+          </button>
+        </div>
+      </section>
+
+      <footer>
+        <div class="account-actions">
+          <button id="login" class="primary-button" type="button">登录或注册</button>
+          <button id="logout" class="text-button hidden" type="button">退出当前设备</button>
+        </div>
+        <span id="pricing-summary">¥38/月 · ¥298/年 · 无其他套餐</span>
+      </footer>
+    </main>
+    <script>"use strict";(()=>{var t={badge:r("entitlement-badge"),accountTitle:r("account-title"),accountDetail:r("account-detail"),feedback:r("feedback"),feedbackTitle:r("feedback-title"),feedbackDetail:r("feedback-detail"),linkPanel:r("link-panel"),linkTitle:r("link-title"),linkDetail:r("link-detail"),actionLink:r("action-link"),monthly:p("monthly"),yearly:p("yearly"),purchasePanel:r("purchase-panel"),monthlyPrice:r("monthly-price"),yearlyPrice:r("yearly-price"),pricingSummary:r("pricing-summary"),login:p("login"),logout:p("logout"),sync:p("sync")},h=new Map,I=1,l=null,k=null,y=0,d=!1,_=null,E=!1;D();$();setTimeout(j,0);function D(){window.addEventListener("message",n=>{if(n.source!==window.parent)return;let e=c(n.data);if(!(!e||e.jsonrpc!=="2.0")){if(typeof e.id=="number"&&h.has(e.id)){let i=h.get(e.id);h.delete(e.id),e.error?i.reject(e.error):i.resolve(e.result);return}e.method==="ui/notifications/tool-result"&&g(e.params)}},{passive:!0}),window.addEventListener("openai:set_globals",n=>{let e=c(n.detail),i=c(e?.globals);g(i?.toolResponseMetadata??i?.toolOutput)}),document.addEventListener("visibilitychange",()=>{document.hidden?P():v(!0)})}function $(){t.login.addEventListener("click",()=>{if(!l?.serverReachable){u("\u8BA2\u9605\u670D\u52A1\u672A\u8FDE\u63A5","\u670D\u52A1\u6062\u590D\u540E\u624D\u80FD\u767B\u5F55\u6216\u6CE8\u518C\uFF0C\u8BF7\u5148\u70B9\u51FB\u201C\u91CD\u8BD5\u201D\u3002","warning");return}a("ths_subscription_begin_link",{})}),t.sync.addEventListener("click",()=>{let n=l?.connectionStatus==="link_pending"||W(l?.pendingCheckout);a(n?"ths_subscription_sync":"ths_subscription_status",{})}),t.monthly.addEventListener("click",()=>a("ths_subscription_create_checkout",{planId:"monthly"})),t.yearly.addEventListener("click",()=>a("ths_subscription_create_checkout",{planId:"yearly"})),t.logout.addEventListener("click",async()=>{window.confirm("\u786E\u8BA4\u9000\u51FA\u5F53\u524D\u8BBE\u5907\u4E0A\u7684\u8BA2\u9605\u8D26\u53F7\uFF1F")&&await a("ths_subscription_logout",{})})}async function a(n,e,i=!1){if(!d){L(!0);try{let o=await A(n,e);if(!g(o))throw new Error(M(o)||"\u8BA2\u9605\u670D\u52A1\u6CA1\u6709\u8FD4\u56DE\u53EF\u7528\u72B6\u6001\u3002")}catch(o){i||u("\u6682\u65F6\u65E0\u6CD5\u5B8C\u6210\u64CD\u4F5C",G(z(o)),"error")}finally{L(!1)}}}function g(n){let e=U(n);e?.upgradeContext&&(_=e.upgradeContext);let i=e&&_&&!e.upgradeContext?{...e,upgradeContext:_}:e;return i?(q(i),i.upgradeContext&&i.serverReachable&&!E&&(E=!0,window.setTimeout(N,0)),!0):!1}function q(n){l=n;let e=n.entitlement==="full",i=n.connectionStatus==="linked",o=n.connectionStatus==="link_pending",s=i||n.connectionStatus==="offline"&&!!n.accountEmail;t.badge.textContent=e?"\u5B8C\u6574\u7248\u6743\u76CA":s?"\u57FA\u7840\u7248":"\u672A\u767B\u5F55",t.badge.className=`badge ${e?"full":"free"}`,t.accountTitle.textContent=e?"\u5B8C\u6574\u6743\u76CA\u5DF2\u542F\u7528":s?"\u57FA\u7840\u6743\u76CA\u5DF2\u542F\u7528":o?"\u7B49\u5F85\u6D4F\u89C8\u5668\u786E\u8BA4":"\u672A\u8FDE\u63A5\u8BA2\u9605\u8D26\u53F7";let b=[];n.accountEmail&&b.push(n.accountEmail),b.push(`\u8BBE\u5907 \xB7 ${n.deviceIdSuffix||"\u2014"}`),e&&n.subscriptionExpiresAtUtc&&b.push(`\u6709\u6548\u671F\u81F3 ${R(n.subscriptionExpiresAtUtc)}`),t.accountDetail.textContent=b.join(" \xB7 "),t.sync.textContent=n.serverReachable?"\u5237\u65B0":"\u91CD\u8BD5",t.monthlyPrice.textContent=S(n.pricing?.monthlyFen??3800),t.yearlyPrice.textContent=S(n.pricing?.yearlyFen??29800);let w=i&&n.serverReachable&&!e&&n.canPurchase&&n.commerceMode==="external_subscription";t.purchasePanel.classList.toggle("hidden",!w),t.monthly.disabled=d||!w,t.yearly.disabled=d||!w,t.login.classList.toggle("hidden",s||o),t.login.disabled=d||!n.serverReachable,t.login.textContent=n.serverReachable?"\u767B\u5F55\u6216\u6CE8\u518C":"\u670D\u52A1\u6682\u4E0D\u53EF\u7528",t.logout.classList.toggle("hidden",!s),t.pricingSummary.textContent=e?n.subscriptionExpiresAtUtc?`\u6388\u6743\u6709\u6548\u81F3 ${R(n.subscriptionExpiresAtUtc)}`:"\u5F53\u524D\u8BBE\u5907\u5DF2\u5177\u5907\u5B8C\u6574\u6743\u76CA":"\xA538/\u6708 \xB7 \xA5298/\u5E74 \xB7 \u65E0\u5176\u4ED6\u5957\u9910";let f=n.pendingCheckout,x=T(f?.cashierUrl)??T(n.actionUrl),C=!!f&&["created","pending","paying"].includes(f.status.toLowerCase());if(t.linkPanel.classList.toggle("hidden",!x),x&&(t.actionLink.href=x,t.actionLink.textContent=C?"\u6253\u5F00\u6536\u94F6\u53F0":"\u6253\u5F00\u767B\u5F55\u9875\u9762",t.linkTitle.textContent=C?"\u8BA2\u5355\u7B49\u5F85\u652F\u4ED8":"\u8BF7\u5728\u6D4F\u89C8\u5668\u4E2D\u5B8C\u6210\u767B\u5F55\u6216\u6CE8\u518C",t.linkDetail.textContent=C?`${O(f?.planId)} \xB7 ${S(f?.amountFen??0)}\uFF0C\u652F\u4ED8\u540E\u5C06\u81EA\u52A8\u540C\u6B65`:"\u5B8C\u6210\u540E\u4F1A\u81EA\u52A8\u8FDE\u63A5\u5230\u5F53\u524D\u540C\u82B1\u987A\u8BBE\u5907"),n.upgradeContext&&e)u("\u5B8C\u6574\u6743\u76CA\u5DF2\u6062\u590D",`\u8BF7\u91CD\u65B0\u6267\u884C\u201C${n.upgradeContext.featureTitle}\u201D\u3002`,"success");else if(n.upgradeContext&&!n.serverReachable)u(`\u9700\u8981\u8BA2\u9605\u540E\u4F7F\u7528\u201C${n.upgradeContext.featureTitle}\u201D`,"\u8BA2\u9605\u670D\u52A1\u6682\u65F6\u4E0D\u53EF\u7528\uFF0C\u8BF7\u7A0D\u540E\u70B9\u51FB\u201C\u91CD\u8BD5\u201D\uFF1B\u57FA\u7840\u529F\u80FD\u4ECD\u53EF\u7EE7\u7EED\u4F7F\u7528\u3002","warning");else if(n.upgradeContext){let F=n.upgradeContext.quota;u(n.upgradeContext.code==="free_quota_exhausted"?`${F?.title??n.upgradeContext.featureTitle}\u514D\u8D39\u989D\u5EA6\u5DF2\u7528\u5B8C`:`\u8BA2\u9605\u540E\u53EF\u4F7F\u7528\u201C${n.upgradeContext.featureTitle}\u201D`,n.connectionStatus==="linked"?"\u8BF7\u9009\u62E9\u6708\u4ED8\u6216\u5E74\u4ED8\uFF0C\u652F\u4ED8\u5B8C\u6210\u540E\u5C06\u81EA\u52A8\u540C\u6B65\u5230\u5F53\u524D\u8BBE\u5907\u3002":"\u8BF7\u5148\u767B\u5F55\u6216\u6CE8\u518C\uFF0C\u518D\u9009\u62E9\u6708\u4ED8\u6216\u5E74\u4ED8\u3002","warning")}else n.serverReachable?i&&!e&&n.commerceMode==="account_only"?u("\u8D26\u53F7\u5DF2\u8FDE\u63A5","\u5F53\u524D\u53D1\u884C\u7248\u672C\u5C1A\u672A\u5F00\u653E\u8D2D\u4E70\uFF0C\u53EF\u7EE7\u7EED\u4F7F\u7528\u57FA\u7840\u529F\u80FD\u3002","neutral"):H():u("\u8BA2\u9605\u670D\u52A1\u672A\u8FDE\u63A5","\u767B\u5F55\u4E0E\u8D2D\u4E70\u6682\u4E0D\u53EF\u7528\uFF0C\u672C\u5730\u884C\u60C5\u548C\u5DF2\u6709\u6388\u6743\u4E0D\u53D7\u5F71\u54CD\u3002","warning");v(),m()?.notifyIntrinsicHeight?.()}async function N(){try{let n=await A("ths_subscription_status",{});g(n)}catch{}}function v(n=!1){if(P(),document.hidden||!l)return;let e=l.pendingCheckout;if(!(l.connectionStatus==="link_pending"||!!e&&["created","pending","paying"].includes(e.status.toLowerCase()))){y=0;return}(!y||n)&&(y=Date.now());let o=Date.now()-y;if(o>=10*6e4){u("\u81EA\u52A8\u540C\u6B65\u5DF2\u6682\u505C","\u8BF7\u70B9\u51FB\u201C\u5237\u65B0\u201D\u7EE7\u7EED\u68C0\u67E5\u767B\u5F55\u6216\u652F\u4ED8\u72B6\u6001\u3002","neutral");return}let s=o<2*6e4?3e3:1e4;k=window.setTimeout(async()=>{await a("ths_subscription_sync",{},!0),d||v()},s)}function P(){k!==null&&window.clearTimeout(k),k=null}function A(n,e){if(window.parent!==window){let i=I++;return window.parent.postMessage({jsonrpc:"2.0",id:i,method:"tools/call",params:{name:n,arguments:e}},"*"),new Promise((o,s)=>h.set(i,{resolve:o,reject:s}))}return m()?.callTool?m().callTool(n,e):Promise.reject(new Error("\u5F53\u524D\u5BBF\u4E3B\u4E0D\u652F\u6301\u8BA2\u9605\u4E2D\u5FC3\u4EA4\u4E92\u3002"))}function U(n,e=0){if(e>7)return null;let i=c(n);if(!i)return null;if(B(i))return i;for(let o of["structuredContent","_meta","result","mcp_tool_result","call_tool_result","toolResponseMetadata","params","data"]){let s=U(i[o],e+1);if(s)return s}return null}function B(n){let e=c(n);return typeof e?.connectionStatus=="string"&&typeof e.entitlement=="string"&&typeof e.deviceIdSuffix=="string"&&c(e.pricing)!==null}function j(){g(m()?.toolResponseMetadata),g(m()?.toolOutput)}function L(n){if(d=n,t.login.disabled=n,t.logout.disabled=n,t.sync.disabled=n,l){t.login.disabled=n||!l.serverReachable;let e=!n&&l.connectionStatus==="linked"&&l.serverReachable&&l.entitlement!=="full"&&l.canPurchase&&l.commerceMode==="external_subscription";t.monthly.disabled=!e,t.yearly.disabled=!e}}function u(n,e,i){t.feedbackTitle.textContent=n,t.feedbackDetail.textContent=e,t.feedback.className=`feedback ${i}`}function H(){t.feedback.className="feedback hidden"}function T(n){if(typeof n!="string"||!n.trim())return null;try{let e=new URL(n);return e.protocol==="https:"||e.hostname==="127.0.0.1"||e.hostname==="localhost"?e.toString():null}catch{return null}}function S(n){return new Intl.NumberFormat("zh-CN",{style:"currency",currency:"CNY",maximumFractionDigits:0}).format(n/100)}function R(n){let e=new Date(n);return Number.isFinite(e.getTime())?new Intl.DateTimeFormat("zh-CN",{year:"numeric",month:"2-digit",day:"2-digit"}).format(e):n}function O(n){return n==="yearly"?"\u5E74\u5EA6\u8BA2\u9605":"\u6708\u5EA6\u8BA2\u9605"}function z(n){let e=c(n);return typeof e?.message=="string"?e.message:n instanceof Error?n.message:String(n)}function G(n){return/MCP proxy request failed|actively refused|积极拒绝|无法连接|Failed to fetch|NetworkError/i.test(n)?"\u8BA2\u9605\u670D\u52A1\u6682\u65F6\u4E0D\u53EF\u7528\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002":/timeout|timed out|超时/i.test(n)?"\u8BA2\u9605\u670D\u52A1\u54CD\u5E94\u8D85\u65F6\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002":n}function W(n){return!!n&&["created","pending","paying"].includes(n.status.toLowerCase())}function M(n){let e=c(n);if(!e)return null;if(e.isError===!0&&Array.isArray(e.content)){let i=e.content.map(o=>c(o)?.text).find(o=>typeof o=="string"&&o.length>0);if(typeof i=="string")return i}for(let i of["result","mcp_tool_result","call_tool_result","params"]){let o=M(e[i]);if(o)return o}return null}function r(n){let e=document.getElementById(n);if(!e)throw new Error(`Missing subscription element: ${n}`);return e}function p(n){return r(n)}function c(n){return n!==null&&typeof n=="object"&&!Array.isArray(n)?n:null}function m(){return window.openai}})();
+</script>
+  </body>
+</html>

@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.png binary
+*.zip binary
+*.dll binary
+plugin/tonghuasun-codex/payload/ths-plugin/** binary

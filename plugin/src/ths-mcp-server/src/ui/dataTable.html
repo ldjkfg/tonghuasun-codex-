@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>同花顺数据</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: Inter, "SF Pro Display", "Segoe UI", "Microsoft YaHei", sans-serif;
+        --surface: rgba(255, 255, 255, 0.97);
+        --surface-muted: #f6f7f9;
+        --text: #17191f;
+        --muted: #737986;
+        --line: rgba(22, 26, 36, 0.1);
+        --accent: #2e66d5;
+        --danger: #d83a43;
+        --success: #12835e;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --surface: rgba(25, 27, 33, 0.97);
+          --surface-muted: #20232a;
+          --text: #f2f3f5;
+          --muted: #9da3ad;
+          --line: rgba(255, 255, 255, 0.11);
+          --accent: #79a5ff;
+          --danger: #ff747c;
+          --success: #55c99c;
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html, body { margin: 0; min-width: 300px; color: var(--text); background: transparent; }
+      button { font: inherit; }
+      .shell { overflow: hidden; min-height: 180px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+      header { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; padding: 17px 18px 13px; }
+      .heading { min-width: 0; }
+      .title-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      h1 { margin: 0; font-size: 17px; line-height: 1.35; font-weight: 680; letter-spacing: -0.2px; }
+      .badge { padding: 2px 7px; color: var(--accent); background: color-mix(in srgb, var(--accent) 11%, transparent); border-radius: 999px; font-size: 11px; }
+      .subtitle { margin: 5px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+      .refresh { flex: 0 0 auto; min-height: 30px; padding: 4px 11px; color: var(--accent); background: transparent; border: 1px solid var(--line); border-radius: 9px; cursor: pointer; }
+      .refresh:hover { background: var(--surface-muted); }
+      .refresh:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .refresh:disabled { cursor: wait; opacity: 0.55; }
+      .message { margin: 0 18px 13px; padding: 9px 11px; color: var(--muted); background: var(--surface-muted); border-radius: 9px; font-size: 12px; line-height: 1.55; }
+      .message.error { color: var(--danger); }
+      .message.success { color: var(--success); }
+      .message:empty { display: none; }
+      .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 1px; margin: 0 18px 14px; overflow: hidden; background: var(--line); border: 1px solid var(--line); border-radius: 11px; }
+      .metric { min-width: 0; padding: 10px 11px; background: var(--surface-muted); }
+      .metric span { display: block; overflow: hidden; color: var(--muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+      .metric strong { display: block; overflow: hidden; margin-top: 4px; font-size: 14px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+      .summary:empty { display: none; }
+      .table-wrap { overflow: auto; max-height: 520px; border-top: 1px solid var(--line); }
+      table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12px; }
+      th, td { min-width: 78px; padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+      th { position: sticky; top: 0; z-index: 1; color: var(--muted); background: color-mix(in srgb, var(--surface) 96%, transparent); font-size: 11px; font-weight: 600; white-space: nowrap; }
+      td { max-width: 260px; overflow-wrap: anywhere; }
+      tbody tr:last-child td { border-bottom: 0; }
+      tbody tr:hover td { background: color-mix(in srgb, var(--accent) 5%, transparent); }
+      td.number { text-align: right; font-variant-numeric: tabular-nums; }
+      .empty { display: grid; min-height: 130px; place-items: center; padding: 24px; color: var(--muted); font-size: 13px; text-align: center; }
+      footer { display: flex; justify-content: space-between; gap: 10px; padding: 8px 18px 10px; color: var(--muted); border-top: 1px solid var(--line); font-size: 10px; }
+
+      @media (max-width: 560px) {
+        header { padding-inline: 14px; }
+        .message, .summary { margin-inline: 14px; }
+        th, td { padding-inline: 9px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell" aria-live="polite">
+      <header>
+        <div class="heading">
+          <div class="title-line"><h1 id="title">同花顺数据</h1><span id="badge" class="badge">本地数据</span></div>
+          <p id="subtitle" class="subtitle">正在等待工具结果…</p>
+        </div>
+        <button id="refresh" class="refresh" type="button" hidden>刷新</button>
+      </header>
+      <div id="message" class="message"></div>
+      <section id="summary" class="summary" aria-label="数据摘要"></section>
+      <section id="content"><div class="empty">正在加载同花顺数据…</div></section>
+      <footer><span id="count">—</span><span>数据来自本地同花顺客户端</span></footer>
+    </main>
+
+    <script>
+      "use strict";
+      (() => {
+        const pending = new Map();
+        let requestId = 1;
+        let currentEnvelope = null;
+        const nodes = {
+          title: byId("title"), badge: byId("badge"), subtitle: byId("subtitle"),
+          refresh: byId("refresh"), message: byId("message"), summary: byId("summary"),
+          content: byId("content"), count: byId("count")
+        };
+
+        const labels = {
+          id: "标识", title: "标题", code: "代码", fullCode: "证券代码", name: "名称", market: "市场", marketName: "市场",
+          hostMarketCode: "宿主市场代码", hostFullCode: "宿主证券代码", source: "来源", publishedAtUtc: "发布时间",
+          memberCount: "成分数量", categoryType: "板块类型", industryName: "行业", industryFullCode: "行业代码",
+          price: "现价", latestPrice: "现价", change: "涨跌", changePercent: "涨跌幅",
+          open: "开盘", high: "最高", low: "最低", close: "收盘", preClose: "昨收",
+          volume: "成交量", amount: "成交额", turnoverRate: "换手率", rank: "排名",
+          blockName: "板块", type: "类型", status: "状态",
+          time: "时间", updatedAt: "更新时间", fetchedAtUtc: "获取时间", total: "总数"
+        };
+
+        installBridge();
+        nodes.refresh.addEventListener("click", refresh);
+        setTimeout(readInitialState, 0);
+
+        function installBridge() {
+          window.addEventListener("message", event => {
+            if (event.source !== window.parent) return;
+            const message = asObject(event.data);
+            if (!message || message.jsonrpc !== "2.0") return;
+            if ((typeof message.id === "number" || typeof message.id === "string") && pending.has(message.id)) {
+              const handler = pending.get(message.id);
+              pending.delete(message.id);
+              message.error ? handler.reject(message.error) : handler.resolve(message.result);
+              return;
+            }
+            if (message.method === "ui/notifications/tool-result") consume(message.params);
+          }, { passive: true });
+
+          window.addEventListener("openai:set_globals", event => {
+            const globals = asObject(asObject(event.detail)?.globals);
+            if (globals) consume(globals.toolOutput, globals.toolResponseMetadata);
+          });
+        }
+
+        function readInitialState() {
+          consume(window.openai?.toolOutput, window.openai?.toolResponseMetadata);
+        }
+
+        async function refresh() {
+          const ui = asObject(currentEnvelope?.meta?.ui);
+          if (!ui || typeof ui.refreshTool !== "string") return;
+          nodes.refresh.disabled = true;
+          setMessage("正在刷新本地数据…");
+          try {
+            const result = await callTool(ui.refreshTool, asObject(ui.refreshArguments) || {});
+            if (!consume(result)) throw new Error("工具没有返回可渲染的数据。");
+            setMessage("刷新完成。", "success");
+          } catch (error) {
+            setMessage(errorMessage(error), "error");
+          } finally {
+            nodes.refresh.disabled = false;
+          }
+        }
+
+        function consume(raw, separateMeta) {
+          const envelope = extractEnvelope(raw, separateMeta);
+          if (!envelope) return false;
+          currentEnvelope = envelope;
+          render(envelope.payload, envelope.meta);
+          return true;
+        }
+
+        // 工具可能经过 JSON-RPC、宿主通知或 ChatGPT 全局变量多层包装；这里只提取展示数据与 UI 配置。
+        function extractEnvelope(raw, separateMeta, depth = 0) {
+          if (depth > 7) return null;
+          const value = asObject(raw);
+          if (!value) return null;
+          if (asObject(value.structuredContent)) {
+            return { payload: value.structuredContent, meta: asObject(separateMeta) || asObject(value._meta) || {} };
+          }
+          for (const key of ["result", "params", "toolOutput", "mcp_tool_result", "call_tool_result"]) {
+            const nested = extractEnvelope(value[key], separateMeta || value._meta, depth + 1);
+            if (nested) return nested;
+          }
+          const parsed = parseTextContent(value.content);
+          if (parsed) return { payload: parsed, meta: asObject(separateMeta) || asObject(value._meta) || {} };
+          if (depth === 0 && looksLikePayload(value)) {
+            return { payload: value, meta: asObject(separateMeta) || asObject(value._meta) || {} };
+          }
+          return null;
+        }
+
+        function render(payload, meta) {
+          const ui = asObject(meta.ui) || {};
+          const title = firstText(payload.title, payload.heading, ui.title, inferTitle(payload), "同花顺数据");
+          const subtitle = firstText(payload.subtitle, payload.description, payload.message, ui.subtitle, "本地同花顺客户端实时返回");
+          nodes.title.textContent = title;
+          nodes.subtitle.textContent = subtitle;
+          nodes.badge.textContent = firstText(payload.badge, ui.badge, "本地数据");
+          nodes.refresh.hidden = typeof ui.refreshTool !== "string";
+          setMessage(typeof payload.notice === "string" ? payload.notice : "");
+
+          renderSummary(selectSummary(payload));
+          const rows = selectRows(payload);
+          if (rows.length === 0) {
+            nodes.content.replaceChildren(makeElement("div", "empty", firstText(payload.emptyMessage, "暂无可展示的明细数据。")));
+            nodes.count.textContent = "0 条明细";
+          } else {
+            renderTable(rows, selectColumns(payload, ui, rows));
+            nodes.count.textContent = `${rows.length} 条明细`;
+          }
+          notifyHeight();
+        }
+
+        function renderSummary(summary) {
+          nodes.summary.replaceChildren();
+          for (const [key, value] of Object.entries(summary).slice(0, 12)) {
+            if (!isDisplayValue(value) || isSensitiveKey(key)) continue;
+            const cell = makeElement("div", "metric");
+            cell.append(makeElement("span", "", labelFor(key)), makeElement("strong", "", formatValue(value, key)));
+            nodes.summary.append(cell);
+          }
+        }
+
+        function renderTable(rows, columns) {
+          const wrap = makeElement("div", "table-wrap");
+          const table = document.createElement("table");
+          const head = document.createElement("thead");
+          const headRow = document.createElement("tr");
+          for (const column of columns) headRow.append(makeElement("th", "", column.label));
+          head.append(headRow);
+          const body = document.createElement("tbody");
+          for (const rawRow of rows) {
+            const row = asObject(rawRow) || { value: rawRow };
+            const tr = document.createElement("tr");
+            for (const column of columns) {
+              const value = valueAt(row, column.key);
+              const td = makeElement("td", typeof value === "number" ? "number" : "", formatValue(value, column.key, column.format));
+              tr.append(td);
+            }
+            body.append(tr);
+          }
+          table.append(head, body);
+          wrap.append(table);
+          nodes.content.replaceChildren(wrap);
+        }
+
+        function selectSummary(payload) {
+          for (const candidate of [payload.summary, payload.metrics, payload.overview, payload.security, payload.quote]) {
+            if (asObject(candidate)) return candidate;
+          }
+          const summary = {};
+          for (const [key, value] of Object.entries(payload)) {
+            if (isDisplayValue(value) && !isSensitiveKey(key)) summary[key] = value;
+          }
+          return summary;
+        }
+
+        function selectRows(payload) {
+          const preferred = ["rows", "items", "results", "data", "securities", "members", "names", "blocks", "industries", "levels", "orders", "trades", "positions", "accounts"];
+          for (const key of preferred) if (Array.isArray(payload[key])) return payload[key];
+          for (const value of Object.values(payload)) if (Array.isArray(value)) return value;
+          return [];
+        }
+
+        function selectColumns(payload, ui, rows) {
+          const configured = Array.isArray(ui.columns) ? ui.columns : Array.isArray(payload.columns) ? payload.columns : [];
+          if (configured.length) {
+            return configured.map(column => typeof column === "string"
+              ? { key: column, label: labelFor(column) }
+              : { key: String(column.key || column.name || ""), label: String(column.label || labelFor(column.key)), format: column.format });
+          }
+          const keys = [];
+          for (const rawRow of rows.slice(0, 25)) {
+            const row = asObject(rawRow);
+            if (!row) continue;
+            for (const key of Object.keys(row)) {
+              if (!keys.includes(key) && !isSensitiveKey(key) && isDisplayColumn(row[key])) keys.push(key);
+              if (keys.length >= 12) break;
+            }
+          }
+          return (keys.length ? keys : ["value"]).map(key => ({ key, label: labelFor(key) }));
+        }
+
+        function callTool(name, args) {
+          if (window.parent !== window) {
+            const id = requestId++;
+            window.parent.postMessage({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } }, "*");
+            return new Promise((resolve, reject) => pending.set(id, { resolve, reject }));
+          }
+          return window.openai?.callTool
+            ? window.openai.callTool(name, args)
+            : Promise.reject(new Error("当前宿主不支持组件内工具调用。"));
+        }
+
+        function parseTextContent(content) {
+          if (!Array.isArray(content)) return null;
+          for (const item of content) {
+            if (item?.type !== "text" || typeof item.text !== "string") continue;
+            try { const parsed = JSON.parse(item.text); if (asObject(parsed)) return parsed; } catch { /* 文本摘要无需作为表格 JSON 处理。 */ }
+          }
+          return null;
+        }
+
+        function inferTitle(payload) {
+          if (Array.isArray(payload.positions)) return "持仓资产";
+          if (Array.isArray(payload.blocks)) return "证券板块";
+          if (Array.isArray(payload.industries)) return "行业信息";
+          if (Array.isArray(payload.levels)) return "委托档位";
+          if (Array.isArray(payload.securities) || Array.isArray(payload.names)) return "证券列表";
+          return "同花顺数据";
+        }
+
+        function formatValue(value, key = "", format = "") {
+          if (value === null || value === undefined || value === "") return "—";
+          if (typeof value === "boolean") return value ? "是" : "否";
+          if (typeof value === "number") {
+            if (format === "percent" || /percent|rate/i.test(key)) return `${number(value, 2)}%`;
+            if (format === "currency" || /amount|asset|balance|profit|cost/i.test(key)) return `¥${number(value, 2)}`;
+            return number(value, Number.isInteger(value) ? 0 : 3);
+          }
+          if (Array.isArray(value)) return value.map(item => typeof item === "object" ? "[…]" : String(item)).join("、") || "—";
+          if (typeof value === "object") return compactObject(value);
+          const text = String(value);
+          if (looksLikeRawMarkup(text)) return "原始资料已整理，不直接展示";
+          return text.length > 220 ? `${text.slice(0, 220)}…` : text;
+        }
+
+        function compactObject(value) {
+          const pairs = Object.entries(value).filter(([key, item]) => !isSensitiveKey(key) && isDisplayValue(item)).slice(0, 5);
+          return pairs.map(([key, item]) => `${labelFor(key)}: ${formatValue(item, key)}`).join(" · ") || "—";
+        }
+
+        function number(value, digits) {
+          return new Intl.NumberFormat("zh-CN", { maximumFractionDigits: digits, minimumFractionDigits: Math.min(digits, 0) }).format(value);
+        }
+
+        function labelFor(key) {
+          if (!key) return "值";
+          return labels[key] || String(key).replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ");
+        }
+
+        function isSensitiveKey(key) { return /token|secret|password|usekey|credential|cookie|authorization/i.test(String(key)); }
+        function looksLikeRawMarkup(value) { return value.length > 80 && /<\?xml|<!\[CDATA\[|<\/?[a-z][^>]*>/i.test(value); }
+        function isDisplayValue(value) { return value === null || ["string", "number", "boolean"].includes(typeof value); }
+        function isDisplayColumn(value) { return isDisplayValue(value) || Array.isArray(value) || asObject(value); }
+        function looksLikePayload(value) { return Object.keys(value).some(key => !["_meta", "content", "isError"].includes(key)); }
+        function valueAt(row, path) { return String(path).split(".").reduce((value, part) => value == null ? undefined : value[part], row); }
+        function setMessage(text, kind = "") { nodes.message.textContent = text || ""; nodes.message.className = `message${kind ? ` ${kind}` : ""}`; }
+        function errorMessage(error) { return error instanceof Error ? error.message : String(error?.message || error || "操作失败"); }
+        function firstText(...values) { return values.find(value => typeof value === "string" && value.trim()) || ""; }
+        function asObject(value) { return value !== null && typeof value === "object" && !Array.isArray(value) ? value : null; }
+        function makeElement(tag, className, text) { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; }
+        function byId(id) { const node = document.getElementById(id); if (!node) throw new Error(`Missing element: ${id}`); return node; }
+        function notifyHeight() { requestAnimationFrame(() => window.openai?.notifyIntrinsicHeight?.()); }
+      })();
+    </script>
+  </body>
+</html>

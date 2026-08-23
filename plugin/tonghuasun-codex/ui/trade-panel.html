@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>同花顺交易面板</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+        --surface: rgba(255, 255, 255, 0.98);
+        --surface-muted: #f5f6f8;
+        --text: #17191f;
+        --muted: #747a86;
+        --line: rgba(22, 26, 36, 0.1);
+        --accent: #2e66d5;
+        --danger: #cf333d;
+        --danger-soft: rgba(207, 51, 61, 0.09);
+        --success: #12835e;
+        --success-soft: rgba(18, 131, 94, 0.09);
+        --warning: #9a6500;
+        --warning-soft: rgba(209, 143, 0, 0.11);
+        --loss: #16845f;
+        --gain: #cf333d;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --surface: rgba(25, 27, 33, 0.98);
+          --surface-muted: #20232a;
+          --text: #f2f3f5;
+          --muted: #9ca2ad;
+          --line: rgba(255, 255, 255, 0.11);
+          --accent: #79a5ff;
+          --danger: #ff747c;
+          --danger-soft: rgba(255, 82, 91, 0.12);
+          --success: #55c99c;
+          --success-soft: rgba(52, 199, 141, 0.12);
+          --warning: #f0b849;
+          --warning-soft: rgba(240, 184, 73, 0.12);
+          --loss: #61c89a;
+          --gain: #ff747c;
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html, body { margin: 0; min-width: 300px; color: var(--text); background: transparent; }
+      button, input { font: inherit; }
+      .shell { overflow: hidden; min-height: 210px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+      header { padding: 17px 18px 13px; }
+      h1 { margin: 0; font-size: 17px; line-height: 1.35; font-weight: 680; letter-spacing: -0.2px; }
+      .subtitle { margin: 5px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+      .notice { margin: 0 18px 13px; padding: 10px 12px; color: var(--warning); background: var(--warning-soft); border-radius: 10px; font-size: 12px; line-height: 1.55; }
+      .notice.danger { color: var(--danger); background: var(--danger-soft); }
+      .notice.success { color: var(--success); background: var(--success-soft); }
+      .notice:empty { display: none; }
+      .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 1px; margin: 0 18px 14px; overflow: hidden; background: var(--line); border: 1px solid var(--line); border-radius: 11px; }
+      .summary:empty { display: none; }
+      .metric { min-width: 0; padding: 10px 11px; background: var(--surface-muted); }
+      .metric span { display: block; overflow: hidden; color: var(--muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+      .metric strong { display: block; overflow: hidden; margin-top: 4px; font-size: 14px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+      .section { border-top: 1px solid var(--line); }
+      .section-title { margin: 0; padding: 11px 18px 8px; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: 0.3px; }
+      .cards { display: grid; gap: 8px; padding: 0 18px 14px; }
+      .account { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 12px; background: var(--surface-muted); border: 1px solid transparent; border-radius: 11px; }
+      .account.active { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+      .account-name { font-size: 13px; font-weight: 650; }
+      .account-meta { margin-top: 3px; color: var(--muted); font-size: 11px; }
+      .account-tabs { display: flex; gap: 7px; overflow-x: auto; padding: 11px 18px; border-bottom: 1px solid var(--line); scrollbar-width: thin; }
+      .account-tab { flex: 0 0 auto; min-height: 33px; padding: 6px 12px; color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; white-space: nowrap; }
+      .account-tab:hover { color: var(--text); background: var(--surface-muted); }
+      .account-tab.active { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); border-color: color-mix(in srgb, var(--accent) 48%, var(--line)); font-weight: 650; }
+      .account-tab:disabled { cursor: default; opacity: 0.62; }
+      .account-tab.active:disabled { opacity: 1; }
+      .portfolio-detail { min-width: 0; }
+      .portfolio-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 18px; color: var(--muted); font-size: 11px; }
+      .portfolio-heading strong { color: var(--text); font-size: 12px; }
+      .button { flex: 0 0 auto; min-height: 31px; padding: 5px 11px; color: var(--accent); background: transparent; border: 1px solid var(--line); border-radius: 9px; cursor: pointer; }
+      .button:hover { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+      .button:focus-visible, .execute:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .button:disabled, .execute:disabled { cursor: not-allowed; opacity: 0.5; }
+      .table-wrap { overflow: auto; max-height: 360px; }
+      table { width: 100%; border-collapse: collapse; font-size: 12px; }
+      th, td { min-width: 75px; padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--line); }
+      th { position: sticky; top: 0; color: var(--muted); background: var(--surface); font-size: 11px; white-space: nowrap; }
+      td.number { text-align: right; font-variant-numeric: tabular-nums; }
+      .preview { margin: 0 18px 14px; padding: 13px; background: var(--surface-muted); border-radius: 12px; }
+      .preview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; margin: 0; }
+      .preview-grid div { min-width: 0; }
+      .preview-grid dt { color: var(--muted); font-size: 11px; }
+      .preview-grid dd { overflow-wrap: anywhere; margin: 3px 0 0; font-size: 13px; font-weight: 620; }
+      .approval { margin: 0 18px 17px; padding: 12px; border: 1px solid color-mix(in srgb, var(--danger) 25%, var(--line)); border-radius: 11px; }
+      .check { display: flex; align-items: flex-start; gap: 8px; color: var(--muted); font-size: 12px; line-height: 1.5; cursor: pointer; }
+      .check input { flex: 0 0 auto; margin-top: 3px; accent-color: var(--danger); }
+      .execute { width: 100%; min-height: 38px; margin-top: 11px; color: white; background: var(--danger); border: 0; border-radius: 9px; font-weight: 650; cursor: pointer; }
+      .empty { display: grid; min-height: 120px; place-items: center; padding: 24px; color: var(--muted); font-size: 13px; text-align: center; }
+
+      /* 持仓视图采用方案 2 的“资产驾驶舱 + 标签 + 明细”层级，交易确认等其他视图保持原布局。 */
+      .shell.portfolio-view { border-radius: 12px; }
+      .portfolio-view > header { display: none; }
+      .portfolio-view > .notice { margin: 0 16px 10px; padding: 8px 12px; border-radius: 7px; }
+      .portfolio-summary {
+        grid-template-columns: minmax(0, 1.35fr) repeat(3, minmax(0, 1fr)) minmax(0, 1.25fr);
+        gap: 0;
+        margin: 16px 16px 10px;
+        min-height: 112px;
+        padding: 0;
+        background: var(--surface-muted);
+        border-radius: 9px;
+      }
+      .portfolio-summary .metric { display: flex; min-width: 0; flex-direction: column; justify-content: center; padding: 16px 14px; background: transparent; }
+      .portfolio-summary .metric + .metric { border-left: 1px solid var(--line); }
+      .portfolio-summary .metric span { overflow: hidden; font-size: 11px; letter-spacing: 0.1px; text-overflow: ellipsis; white-space: nowrap; }
+      .portfolio-summary .metric strong { overflow: hidden; margin-top: 10px; font-size: 17px; line-height: 1.15; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
+      .portfolio-summary .metric.primary strong { font-size: clamp(22px, 3vw, 30px); letter-spacing: -0.6px; }
+      .portfolio-summary .profit-stack { display: grid; grid-template-rows: repeat(2, minmax(0, 1fr)); padding: 0; }
+      .portfolio-summary .profit-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 13px 14px; }
+      .portfolio-summary .profit-row + .profit-row { border-top: 1px solid var(--line); }
+      .portfolio-summary .profit-row span { flex: 0 0 auto; font-size: 11px; }
+      .portfolio-summary .profit-row strong { overflow: hidden; margin: 0; font-size: 15px; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+      .positive-value { color: var(--gain); }
+      .negative-value { color: var(--loss); }
+      .portfolio-view .section { border-top: 0; }
+      .portfolio-view .account-tabs {
+        position: relative;
+        align-items: stretch;
+        gap: 24px;
+        margin: 0 16px 10px;
+        padding: 0 22px;
+        overflow-x: auto;
+        background: var(--surface-muted);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+      .portfolio-view .account-tab {
+        position: relative;
+        min-height: 58px;
+        padding: 0 4px;
+        color: var(--muted);
+        background: transparent;
+        border: 0;
+        border-radius: 0;
+        font-size: 13px;
+      }
+      .portfolio-view .account-tab:hover { color: var(--text); background: transparent; }
+      .portfolio-view .account-tab.active { color: var(--text); background: transparent; font-weight: 680; }
+      .portfolio-view .account-tab.active::after {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        height: 3px;
+        background: var(--accent);
+        border-radius: 3px 3px 0 0;
+        content: "";
+      }
+      .portfolio-view .account-tabs-status { margin-left: auto; align-self: center; color: var(--muted); font-size: 12px; white-space: nowrap; }
+      .portfolio-view .portfolio-detail { margin: 0 16px 16px; overflow: hidden; background: var(--surface-muted); border: 1px solid var(--line); border-radius: 8px; }
+      .portfolio-view .portfolio-heading { min-height: 64px; padding: 0 22px; border-bottom: 1px solid var(--line); }
+      .portfolio-view .portfolio-heading strong { font-size: 16px; font-weight: 680; }
+      .portfolio-view .portfolio-heading-actions { display: flex; align-items: center; gap: 16px; }
+      .portfolio-view .portfolio-heading-meta { color: var(--muted); font-size: 11px; white-space: nowrap; }
+      .portfolio-view .refresh-button { min-height: 30px; padding: 4px 0; color: var(--accent); background: transparent; border: 0; cursor: pointer; }
+      .portfolio-view .refresh-button:hover { color: var(--text); }
+      .portfolio-view .refresh-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+      .portfolio-view .refresh-button:disabled { cursor: wait; opacity: 0.55; }
+      .portfolio-view .table-wrap { max-height: 430px; }
+      .portfolio-view table { table-layout: fixed; font-size: 12px; }
+      .portfolio-view th, .portfolio-view td { min-width: 0; height: 58px; padding: 10px 18px; vertical-align: middle; }
+      .portfolio-view th { height: 42px; background: var(--surface-muted); font-weight: 560; }
+      .portfolio-view th:first-child, .portfolio-view td:first-child { width: 19%; }
+      .portfolio-view th:nth-child(2), .portfolio-view td:nth-child(2) { width: 15%; }
+      .portfolio-view th:nth-child(3), .portfolio-view td:nth-child(3) { width: 18%; }
+      .portfolio-view th:nth-child(4), .portfolio-view td:nth-child(4) { width: 16%; }
+      .portfolio-view th:nth-child(5), .portfolio-view td:nth-child(5) { width: 17%; }
+      .portfolio-view th:nth-child(6), .portfolio-view td:nth-child(6) { width: 15%; }
+      .portfolio-view tbody tr:last-child td { border-bottom: 0; }
+      .security-cell strong, .cell-stack strong { display: block; overflow: hidden; color: var(--text); font-size: 13px; font-weight: 640; text-overflow: ellipsis; white-space: nowrap; }
+      .security-cell span, .cell-stack span { display: block; overflow: hidden; margin-top: 4px; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
+      .portfolio-view td.number-cell { color: var(--text); text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; }
+      .portfolio-view td.number-cell.negative-value { color: var(--loss); }
+      .portfolio-view td.number-cell.positive-value { color: var(--gain); }
+      .position-weight { display: grid; gap: 7px; }
+      .position-weight strong { text-align: right; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+      .weight-track { overflow: hidden; height: 2px; background: color-mix(in srgb, var(--muted) 22%, transparent); }
+      .weight-fill { height: 100%; background: var(--accent); }
+      .portfolio-footnote { display: flex; justify-content: space-between; gap: 16px; padding: 10px 18px; color: var(--muted); border-top: 1px solid var(--line); font-size: 10px; }
+
+      @media (max-width: 520px) {
+        header { padding-inline: 14px; }
+        .notice, .summary, .preview, .approval { margin-inline: 14px; }
+        .cards { padding-inline: 14px; }
+        .account-tabs, .portfolio-heading { padding-inline: 14px; }
+        th, td { padding-inline: 9px; }
+      }
+
+      @media (max-width: 760px) {
+        .portfolio-summary { grid-template-columns: minmax(0, 1.35fr) repeat(3, minmax(0, 1fr)) minmax(0, 1.25fr); min-height: 96px; }
+        .portfolio-summary .metric { min-height: 0; padding: 12px 9px; }
+        .portfolio-summary .metric + .metric { border-left: 1px solid var(--line); }
+        .portfolio-summary .metric span, .portfolio-summary .profit-row span { font-size: 9px; }
+        .portfolio-summary .metric strong { margin-top: 8px; font-size: 13px; }
+        .portfolio-summary .metric.primary strong { font-size: 18px; }
+        .portfolio-summary .profit-stack { min-height: 0; }
+        .portfolio-summary .profit-row { gap: 5px; padding: 10px 8px; }
+        .portfolio-summary .profit-row strong { font-size: 12px; }
+        .portfolio-view .account-tabs { gap: 16px; padding-inline: 12px; }
+        .portfolio-view .account-tabs-status { display: none; }
+        .portfolio-view .portfolio-heading { min-height: 54px; padding-inline: 12px; }
+        .portfolio-view .portfolio-heading strong { font-size: 14px; }
+        .portfolio-view .portfolio-heading-meta { display: none; }
+        .portfolio-view table { width: 100%; min-width: 0; font-size: 10px; }
+        .portfolio-view th, .portfolio-view td { height: 50px; padding: 8px 7px; }
+        .portfolio-view th { height: 36px; font-size: 9px; }
+        .security-cell strong, .cell-stack strong, .portfolio-view td.number-cell { font-size: 10px; }
+        .security-cell span, .cell-stack span { margin-top: 3px; font-size: 9px; }
+        .position-weight { gap: 5px; }
+        .position-weight strong { font-size: 10px; }
+        .portfolio-footnote { padding: 8px 10px; font-size: 9px; }
+      }
+
+      @media (max-width: 420px) {
+        .portfolio-summary { overflow-x: auto; grid-template-columns: 110px repeat(3, 82px) 108px; }
+        .portfolio-view .portfolio-detail { overflow-x: auto; }
+        .portfolio-view table { min-width: 520px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell" aria-live="polite">
+      <header>
+        <div><h1 id="title">同花顺交易</h1><p id="subtitle" class="subtitle">正在等待本地交易状态…</p></div>
+      </header>
+      <section id="summary" class="summary" aria-label="交易摘要"></section>
+      <div id="notice" class="notice">交易类操作会在本机同花顺客户端执行，请逐项核对。</div>
+      <div id="content"><div class="empty">正在加载交易数据…</div></div>
+    </main>
+
+    <script>
+      "use strict";
+      (() => {
+        const pending = new Map();
+        let requestId = 1;
+        let privateContext = Object.freeze({});
+        let currentPayload = null;
+        let busy = false;
+        const nodes = {
+          shell: document.querySelector(".shell"),
+          title: byId("title"), subtitle: byId("subtitle"), notice: byId("notice"),
+          summary: byId("summary"), content: byId("content")
+        };
+        const labels = {
+          totalAsset: "总资产", netAsset: "净资产", totalProfit: "累计盈亏", dayProfit: "当日盈亏",
+          availableCash: "可用资金", availableAmount: "可用金额", availableMargin: "可用保证金", cash: "资金余额",
+          marketValue: "持仓市值", positionMarketValue: "持仓市值", profit: "浮动盈亏",
+          profitLoss: "浮动盈亏", floatingProfit: "浮动盈亏", securityName: "证券名称", name: "名称",
+          securityCode: "证券代码", code: "代码", market: "市场", securityMarket: "证券市场",
+          quantity: "持仓数量", volume: "持仓数量", availableQuantity: "可用数量", availableVolume: "可用数量",
+          costPrice: "成本价", currentPrice: "现价", lastPrice: "最新价", accountName: "账户",
+          accountLabel: "账户", accountType: "账户类型", brokerName: "券商", tradingMode: "交易模式",
+          selectedTradingMode: "交易模式", status: "状态", connected: "连接状态", running: "客户端状态",
+          loggedIn: "登录状态", pendingQueueCount: "待处理数量", observedAtUtc: "更新时间",
+          acceptedAtUtc: "受理时间", totalCount: "总数", positionCount: "持仓证券数", action: "操作",
+          operation: "操作类型", actionType: "交易方向", side: "方向", direction: "买卖方向",
+          directionCode: "买卖方向", directionKey: "买卖方向", price: "委托价格", amount: "委托数量",
+          originalPrice: "原委托价格", originalAmount: "原委托数量", filledAmount: "已成交数量",
+          remainingAmount: "剩余数量", entrustPrice: "委托价格", entrustVolume: "委托数量",
+          tradedPrice: "成交均价", tradedVolume: "已成交数量", remainingVolume: "剩余数量",
+          newPrice: "新委托价格", active: "委托状态", canCancel: "可撤单", canModify: "可改单",
+          statusCode: "状态代码", statusKey: "委托状态", accepted: "受理状态",
+          tradeClientRunning: "交易客户端", tradeClientLoggedIn: "登录状态",
+          submissionGuaranteed: "提交状态", dispatchMode: "提交方式"
+        };
+        const displayValues = {
+          SH: "沪市", SZ: "深市", BJ: "北交所", HK: "港股", US: "美股",
+          CnA: "沪深市场", cash: "普通交易", credit: "信用交易", ordinary: "普通交易",
+          place: "下单", cancel: "撤单", modify: "改单", buy: "买入", sell: "卖出",
+          B: "买入", S: "卖出", accepted: "已受理", rejected: "已拒绝", active: "可操作",
+          completed: "已完成", failed: "失败", unknown: "未知", legacy_only: "同花顺交易通道",
+          cash_buy: "普通买入", cash_sell: "普通卖出", margin_buy: "融资买入", short_sell: "融券卖出",
+          credit_buy: "信用买入", credit_sell: "信用卖出", buy_security_repay: "买券还券",
+          sell_security_repay: "卖券还款", ordinary_buy_under_credit: "信用账户普通买入",
+          ordinary_sell_under_credit: "信用账户普通卖出"
+        };
+
+        installBridge();
+        setTimeout(readInitialState, 0);
+
+        function installBridge() {
+          window.addEventListener("message", event => {
+            if (event.source !== window.parent) return;
+            const message = asObject(event.data);
+            if (!message || message.jsonrpc !== "2.0") return;
+            if ((typeof message.id === "number" || typeof message.id === "string") && pending.has(message.id)) {
+              const handler = pending.get(message.id);
+              pending.delete(message.id);
+              message.error ? handler.reject(message.error) : handler.resolve(message.result);
+              return;
+            }
+            if (message.method === "ui/notifications/tool-result") consume(message.params);
+          }, { passive: true });
+
+          window.addEventListener("openai:set_globals", event => {
+            const globals = asObject(asObject(event.detail)?.globals);
+            if (globals) consume(globals.toolOutput, globals.toolResponseMetadata);
+          });
+        }
+
+        function readInitialState() {
+          consume(window.openai?.toolOutput, window.openai?.toolResponseMetadata);
+        }
+
+        function consume(raw, separateMeta) {
+          const envelope = extractEnvelope(raw, separateMeta);
+          if (!envelope) return false;
+          currentPayload = envelope.payload;
+          // 授权字段绝不写入 DOM、data-* 或存储，只保留在闭包内，完成一次调用后立即清空。
+          privateContext = Object.freeze(extractPrivateContext(envelope.meta));
+          render(envelope.payload, envelope.meta);
+          return true;
+        }
+
+        function extractEnvelope(raw, separateMeta, depth = 0) {
+          if (depth > 7) return null;
+          const value = asObject(raw);
+          if (!value) return null;
+          if (asObject(value.structuredContent)) {
+            return { payload: value.structuredContent, meta: asObject(separateMeta) || asObject(value._meta) || {} };
+          }
+          for (const key of ["result", "params", "toolOutput", "mcp_tool_result", "call_tool_result"]) {
+            const nested = extractEnvelope(value[key], separateMeta || value._meta, depth + 1);
+            if (nested) return nested;
+          }
+          if (depth === 0 && Object.keys(value).some(key => !["_meta", "content", "isError"].includes(key))) {
+            return { payload: value, meta: asObject(separateMeta) || asObject(value._meta) || {} };
+          }
+          return null;
+        }
+
+        function extractPrivateContext(meta) {
+          const ui = asObject(meta.ui) || {};
+          const action = asObject(ui.action) || asObject(meta.uiAction) || asObject(meta.action) || {};
+          const accountActions = Array.isArray(meta.accountActions)
+            ? meta.accountActions.map(asObject).filter(Boolean)
+            : [];
+          return {
+            uiActionToken: firstText(meta.uiActionToken, ui.uiActionToken, action.uiActionToken, action.token),
+            approvalId: firstText(meta.approvalId, ui.approvalId, action.approvalId),
+            expiresAt: firstText(meta.expiresAtUtc, meta.expiresAt, ui.expiresAtUtc, ui.expiresAt, action.expiresAtUtc, action.expiresAt),
+            accountActions,
+            selectAccountTool: firstText(asObject(ui.actions)?.selectAccount, ui.selectAccountTool, "ths_trade_select_account"),
+            portfolioTool: firstText(asObject(ui.actions)?.portfolio, ui.portfolioTool, "ths_portfolio_positions"),
+            executeTool: firstText(asObject(ui.actions)?.execute, ui.executeTool, "ths_trade_execute_action")
+          };
+        }
+
+        function render(payload, meta) {
+          const view = inferView(payload);
+          const portfolioView = view.kind === "positions";
+          nodes.shell?.classList.toggle("portfolio-view", portfolioView);
+          nodes.title.textContent = firstText(payload.title, view.title);
+          nodes.subtitle.textContent = firstText(payload.subtitle, payload.description, view.subtitle);
+          setNotice(portfolioView ? firstText(payload.notice, payload.warning) : firstText(payload.notice, payload.warning, view.notice), view.danger ? "danger" : "");
+          portfolioView ? renderPortfolioSummary(selectSummary(payload)) : renderSummary(selectSummary(payload));
+          if (view.kind === "accounts") renderAccounts(selectArray(payload, ["accounts", "items", "rows"]));
+          else if (view.kind === "positions") renderPortfolio(payload, selectArray(payload, ["positions", "items", "rows"]));
+          else if (view.kind === "orders") renderOrders(selectArray(payload, ["orders", "items", "rows"]));
+          else if (view.kind === "preview") renderPreview(asObject(payload.preview) || asObject(payload.order) || payload);
+          else if (view.kind === "success") renderOutcome(payload, true);
+          else if (view.kind === "failure") renderOutcome(payload, false);
+          else renderState(payload);
+          notifyHeight();
+        }
+
+        function inferView(payload) {
+          const explicit = String(payload.view || payload.kind || payload.type || "").toLowerCase();
+          const success = payload.success === true || (explicit.includes("traderesult") && payload.ok === true) || ["executed", "success", "completed"].includes(explicit);
+          const failure = payload.success === false || (explicit.includes("traderesult") && payload.ok === false) || ["error", "failed", "failure"].includes(explicit);
+          if (success) return { kind: "success", title: "操作已提交", subtitle: "同花顺客户端已返回处理结果", notice: "请继续在同花顺客户端核对最终成交或撤改单状态。" };
+          if (failure) return { kind: "failure", title: "操作未完成", subtitle: "同花顺客户端返回失败", notice: firstText(payload.error, payload.message, "请检查交易状态后再决定是否重试。"), danger: true };
+          if (explicit.includes("preview") || asObject(payload.preview) || payload.approvalRequired === true) return { kind: "preview", title: "交易确认", subtitle: "核对全部内容后才能执行", notice: "这是高风险操作。组件确认后，同花顺桌面还会弹出最终确认窗口；只有在原生窗口选择“是”才会派单。", danger: true };
+          if (explicit.includes("portfolio") || explicit.includes("position") || Array.isArray(payload.positions)) return { kind: "positions", title: "持仓资产", subtitle: "本机同花顺账户资产与持仓", notice: "数据仅供核对，最终状态以同花顺客户端为准。" };
+          if (explicit.includes("account") || (Array.isArray(payload.accounts) && !Array.isArray(payload.positions))) return { kind: "accounts", title: "交易账户", subtitle: "选择要在本机同花顺中使用的账户", notice: "切换账户会改变后续交易指令的目标账户。" };
+          if (explicit.includes("order") || Array.isArray(payload.orders)) return { kind: "orders", title: "当日委托", subtitle: "当前账户指定证券的委托明细", notice: "委托状态可能变化，请以同花顺客户端最新结果为准。" };
+          return { kind: "state", title: "交易状态", subtitle: "本机同花顺交易连接状态", notice: "交易前请确认账户、连接和客户端状态正常。" };
+        }
+
+        function renderSummary(summary) {
+          nodes.summary.className = "summary";
+          nodes.summary.replaceChildren();
+          for (const [key, value] of Object.entries(summary).slice(0, 12)) {
+            if (!labels[key] || !isDisplayValue(value) || isSensitiveKey(key)) continue;
+            const cell = makeElement("div", "metric");
+            cell.append(makeElement("span", "", labelFor(key)), makeElement("strong", "", formatValue(value, key)));
+            nodes.summary.append(cell);
+          }
+        }
+
+        function renderPortfolioSummary(summary) {
+          nodes.summary.className = "summary portfolio-summary";
+          nodes.summary.replaceChildren();
+
+          appendPortfolioMetric("totalAsset", summary.totalAsset, "primary");
+          appendPortfolioMetric("marketValue", firstDefined(summary.marketValue, summary.positionMarketValue));
+          appendPortfolioMetric("availableAmount", firstDefined(summary.availableAmount, summary.availableCash));
+          appendPortfolioMetric("availableMargin", summary.availableMargin);
+
+          const profitStack = makeElement("div", "metric profit-stack");
+          appendProfitRow(profitStack, "dayProfit", summary.dayProfit, "当日盈亏");
+          appendProfitRow(profitStack, "totalProfit", firstDefined(summary.totalProfit, summary.floatingProfit, summary.profitLoss), "持仓盈亏");
+          nodes.summary.append(profitStack);
+        }
+
+        function appendPortfolioMetric(key, value, extraClass = "") {
+          const cell = makeElement("div", `metric${extraClass ? ` ${extraClass}` : ""}`);
+          const strong = makeElement("strong", "", formatValue(value, key));
+          cell.append(makeElement("span", "", labelFor(key)), strong);
+          nodes.summary.append(cell);
+        }
+
+        function appendProfitRow(parent, key, value, label) {
+          const row = makeElement("div", "profit-row");
+          row.append(makeElement("span", "", label || labelFor(key)), makeElement("strong", valueTone(value), formatValue(value, key)));
+          parent.append(row);
+        }
+
+        function renderAccounts(accounts) {
+          if (!accounts.length) return renderEmpty("暂无可切换的交易账户。");
+          const section = makeElement("section", "section");
+          section.append(makeElement("h2", "section-title", "可用账户"));
+          const cards = makeElement("div", "cards");
+          for (const account of accounts) {
+            const item = asObject(account) || {};
+            const accountRef = firstText(item.accountRef, item.ref, item.id);
+            const accountAction = privateContext.accountActions?.find(candidate => firstText(candidate.accountRef) === accountRef) || {};
+            const card = makeElement("article", `account${item.active || item.selected ? " active" : ""}`);
+            const copy = document.createElement("div");
+            copy.append(makeElement("div", "account-name", firstText(item.label, item.displayName, item.accountName, item.name, "交易账户")));
+            copy.append(makeElement("div", "account-meta", [item.brokerName, formatValue(item.tradingMode, "tradingMode"), item.loggedIn === true ? "已登录" : "", item.active || item.selected ? "当前账户" : ""].filter(Boolean).join(" · ") || "本地账户"));
+            const button = makeElement("button", "button", item.active || item.selected ? "当前账户" : "切换");
+            button.type = "button";
+            button.disabled = Boolean(item.active || item.selected)
+              || !accountRef
+              || !firstText(accountAction.approvalId)
+              || !firstText(accountAction.uiActionToken);
+            button.addEventListener("click", () => selectAccount(accountAction, button));
+            card.append(copy, button);
+            cards.append(card);
+          }
+          section.append(cards);
+          nodes.content.replaceChildren(section);
+        }
+
+        async function selectAccount(accountAction, button) {
+          const action = asObject(accountAction) || {};
+          const approvalId = firstText(action.approvalId);
+          const token = firstText(action.uiActionToken);
+          if (busy || !approvalId || !token) return;
+          busy = true;
+          button.disabled = true;
+          const tool = privateContext.selectAccountTool;
+          const previousAccounts = selectArray(currentPayload || {}, ["accounts", "items", "rows"]);
+          privateContext = Object.freeze({});
+          setNotice("正在切换本机同花顺交易账户…");
+          try {
+            const result = await callTool(tool, { approvalId, uiActionToken: token });
+            const toolError = readToolError(result);
+            if (toolError) throw new Error(toolError);
+            if (!consume(result)) throw new Error("账户切换没有返回可确认的成功结果，请在同花顺客户端核对状态。");
+            const envelope = extractEnvelope(result);
+            if (!envelope || (envelope.payload.ok !== true && envelope.payload.accepted !== true)) {
+              throw new Error(firstText(envelope?.payload?.message, "同花顺未明确确认账户切换成功。"));
+            }
+            setNotice("账户切换完成，请核对当前账户。", "success");
+          } catch (error) {
+            setNotice(errorMessage(error), "danger");
+            renderAccounts(previousAccounts);
+          } finally {
+            busy = false;
+          }
+        }
+
+        function renderPortfolio(payload, positions) {
+          const section = makeElement("section", "section");
+          const accounts = selectArray(payload, ["accounts"]);
+          if (accounts.length) {
+            const tabs = makeElement("div", "account-tabs");
+            tabs.setAttribute("role", "tablist");
+            for (const rawAccount of accounts) {
+              const account = asObject(rawAccount) || {};
+              const accountRef = firstText(account.accountRef, account.ref);
+              const selected = accountRef === firstText(payload.accountRef, payload.selectedAccountRef)
+                || (!firstText(payload.accountRef, payload.selectedAccountRef) && account.selected === true);
+              const tab = makeElement("button", `account-tab${selected ? " active" : ""}`, portfolioTabLabel(account));
+              tab.type = "button";
+              tab.setAttribute("role", "tab");
+              tab.setAttribute("aria-selected", selected ? "true" : "false");
+              tab.disabled = selected || !accountRef;
+              tab.addEventListener("click", () => selectPortfolioAccount(accountRef, tab));
+              tabs.append(tab);
+            }
+            const currentAccount = accounts.map(asObject).find(account => {
+              const accountRef = firstText(account?.accountRef, account?.ref);
+              return accountRef === firstText(payload.accountRef, payload.selectedAccountRef);
+            });
+            tabs.append(makeElement("span", "account-tabs-status", `${firstText(payload.accountTheme, currentAccount?.tradingMode === "credit" ? "信用账户" : "普通账户")} · 正在查看`));
+            section.append(tabs);
+          }
+
+          const detail = makeElement("div", "portfolio-detail");
+          const heading = makeElement("div", "portfolio-heading");
+          const actions = makeElement("div", "portfolio-heading-actions");
+          const refresh = makeElement("button", "refresh-button", "刷新数据");
+          refresh.type = "button";
+          refresh.addEventListener("click", () => refreshPortfolio(refresh));
+          actions.append(refresh);
+          heading.append(makeElement("strong", "", "当前账户持仓"), actions);
+          detail.append(heading, createPositionsContent(positions, numberValue(selectSummary(payload).totalAsset)), createPortfolioFootnote());
+          section.append(detail);
+          nodes.content.replaceChildren(section);
+        }
+
+        function createPositionsContent(positions, totalAsset) {
+          if (!positions.length) return makeElement("div", "empty", "当前账户暂无持仓明细。");
+          const totalMarketValue = positions.reduce((total, raw) => total + numberValue(asObject(raw)?.marketValue), 0);
+          const positionRatioBase = totalAsset > 0 ? totalAsset : totalMarketValue;
+          const wrap = makeElement("div", "table-wrap");
+          const table = document.createElement("table");
+          const head = document.createElement("thead");
+          const headRow = document.createElement("tr");
+          ["证券", "持仓／可用", "成本／最新", "持仓市值", "浮动盈亏", "仓位占比"].forEach(label => headRow.append(makeElement("th", "", label)));
+          head.append(headRow);
+          const body = document.createElement("tbody");
+          for (const raw of positions) {
+            const row = asObject(raw) || {};
+            const tr = document.createElement("tr");
+            const securityCell = makeElement("td", "security-cell");
+            securityCell.append(
+              makeElement("strong", "", firstText(row.name, row.securityName, "未命名证券")),
+              makeElement("span", "", [firstText(row.code, row.securityCode), formatValue(row.market, "market")].filter(Boolean).join(" · "))
+            );
+            const amountCell = makeElement("td", "cell-stack number-cell");
+            amountCell.append(
+              makeElement("strong", "", formatValue(firstDefined(row.volume, row.quantity), "volume")),
+              makeElement("span", "", formatValue(firstDefined(row.availableVolume, row.availableQuantity), "availableVolume"))
+            );
+            const priceCell = makeElement("td", "cell-stack number-cell");
+            priceCell.append(
+              makeElement("strong", "", formatValue(row.costPrice, "costPrice")),
+              makeElement("span", "", formatValue(firstDefined(row.lastPrice, row.currentPrice), "lastPrice"))
+            );
+            const marketValueCell = makeElement("td", "number-cell", formatValue(row.marketValue, "marketValue"));
+            const profitValue = firstDefined(row.floatingProfit, row.profitLoss, row.profit);
+            const profitCell = makeElement("td", `number-cell ${valueTone(profitValue)}`, formatValue(profitValue, "floatingProfit"));
+            const percentage = positionRatioBase > 0 ? Math.max(0, numberValue(row.marketValue) / positionRatioBase * 100) : 0;
+            const weightCell = makeElement("td", "position-weight");
+            const track = makeElement("div", "weight-track");
+            const fill = makeElement("div", "weight-fill");
+            fill.style.width = `${Math.min(100, percentage).toFixed(2)}%`;
+            track.append(fill);
+            weightCell.append(makeElement("strong", "", `${percentage.toFixed(2)}%`), track);
+            tr.append(securityCell, amountCell, priceCell, marketValueCell, profitCell, weightCell);
+            body.append(tr);
+          }
+          table.append(head, body);
+          wrap.append(table);
+          return wrap;
+        }
+
+        function createPortfolioFootnote() {
+          const footer = makeElement("div", "portfolio-footnote");
+          footer.append(makeElement("span", "", "标签仅切换查看内容，不会改变后续交易的目标账户。"));
+          return footer;
+        }
+
+        function portfolioTabLabel(account) {
+          const broker = firstText(account.brokerName).replace(/证券$/u, "");
+          const mode = String(account.tradingMode || "").toLowerCase() === "credit" ? "融资户" : "普通户";
+          return broker ? `${broker}${mode}` : firstText(account.label, mode);
+        }
+
+        async function refreshPortfolio(button) {
+          if (busy) return;
+          busy = true;
+          button.disabled = true;
+          setNotice("正在刷新当前账户资产与持仓…");
+          try {
+            const accountRef = firstText(currentPayload?.accountRef, currentPayload?.selectedAccountRef);
+            const result = await callTool(privateContext.portfolioTool, accountRef ? { accountRef } : {});
+            const toolError = readToolError(result);
+            if (toolError) throw new Error(toolError);
+            if (!consume(result)) throw new Error("持仓工具没有返回可展示的数据。");
+          } catch (error) {
+            setNotice(errorMessage(error), "danger");
+            button.disabled = false;
+          } finally {
+            busy = false;
+          }
+        }
+
+        async function selectPortfolioAccount(accountRef, button) {
+          if (busy || !accountRef) return;
+          busy = true;
+          button.disabled = true;
+          const portfolioTool = privateContext.portfolioTool;
+          setNotice("正在读取该账户的资产与持仓…");
+          try {
+            const portfolioResult = await callTool(portfolioTool, { accountRef });
+            const portfolioError = readToolError(portfolioResult);
+            if (portfolioError) throw new Error(portfolioError);
+            if (!consume(portfolioResult)) throw new Error("持仓工具没有返回可展示的数据。");
+          } catch (error) {
+            setNotice(errorMessage(error), "danger");
+            button.disabled = false;
+          } finally {
+            busy = false;
+          }
+        }
+
+        function renderOrders(orders) {
+          if (!orders.length) return renderEmpty("当前证券暂无当日委托。");
+          const rows = orders.map(raw => {
+            const row = asObject(raw) || {};
+            const security = asObject(row.security) || {};
+            return {
+              securityName: firstText(security.name),
+              securityCode: firstText(security.code, security.fullCode),
+              directionCode: row.directionCode,
+              entrustPrice: row.entrustPrice,
+              entrustVolume: row.entrustVolume,
+              tradedPrice: row.tradedPrice,
+              tradedVolume: row.tradedVolume,
+              remainingVolume: row.remainingVolume,
+              statusKey: row.statusKey,
+              canCancel: row.canCancel,
+              canModify: row.canModify
+            };
+          });
+          const columns = ["securityName", "securityCode", "directionCode", "entrustPrice", "entrustVolume", "tradedPrice", "tradedVolume", "remainingVolume", "statusKey", "canCancel", "canModify"]
+            .filter(key => rows.some(row => row[key] !== undefined));
+          const wrap = makeElement("div", "table-wrap");
+          const table = document.createElement("table");
+          const head = document.createElement("thead");
+          const headRow = document.createElement("tr");
+          columns.forEach(key => headRow.append(makeElement("th", "", labelFor(key))));
+          head.append(headRow);
+          const body = document.createElement("tbody");
+          for (const row of rows) {
+            const tr = document.createElement("tr");
+            for (const key of columns) tr.append(makeElement("td", typeof row[key] === "number" ? "number" : "", formatValue(row[key], key)));
+            body.append(tr);
+          }
+          table.append(head, body);
+          wrap.append(table);
+          nodes.content.replaceChildren(wrap);
+        }
+
+        function renderPreview(preview) {
+          const details = { ...preview };
+          const security = asObject(preview.security);
+          if (security) {
+            details.securityName = firstText(security.name);
+            details.securityCode = firstText(security.fullCode, security.code);
+            details.securityMarket = security.market;
+          }
+          const safeEntries = Object.entries(details)
+            .filter(([key, value]) => labels[key] && !isSensitiveKey(key) && isDisplayValue(value) && !["title", "subtitle", "notice", "warning", "view", "kind", "type"].includes(key))
+            .slice(0, 16);
+          const section = document.createDocumentFragment();
+          const card = makeElement("section", "preview");
+          const grid = makeElement("dl", "preview-grid");
+          for (const [key, value] of safeEntries) {
+            const item = document.createElement("div");
+            item.append(makeElement("dt", "", labelFor(key)), makeElement("dd", "", formatValue(value, key)));
+            grid.append(item);
+          }
+          card.append(grid);
+          section.append(card);
+
+          const approval = makeElement("section", "approval");
+          const label = makeElement("label", "check");
+          const checkbox = document.createElement("input");
+          checkbox.type = "checkbox";
+          const copy = document.createElement("span");
+          copy.textContent = "我已核对账户、证券、方向、价格和数量，并愿意继续到同花顺桌面完成最终确认。";
+          label.append(checkbox, copy);
+          const execute = makeElement("button", "execute", "确认执行");
+          execute.type = "button";
+          execute.disabled = true;
+          const validation = validatePreview(preview);
+          const canExecute = Boolean(privateContext.uiActionToken && privateContext.approvalId && validation.ok);
+          checkbox.disabled = !canExecute;
+          checkbox.addEventListener("change", () => { execute.disabled = busy || !checkbox.checked || !canExecute; });
+          execute.addEventListener("click", () => executeAction(execute, checkbox));
+          approval.append(label, execute);
+          if (!validation.ok) {
+            approval.prepend(makeElement("div", "notice danger", `确认信息不完整（缺少：${validation.missing.join("、")}），已禁止执行。请重新生成交易预览。`));
+          } else if (!canExecute) {
+            approval.prepend(makeElement("div", "notice danger", "一次性授权无效或已过期，请在对话中重新生成交易确认。"));
+          }
+          section.append(approval);
+          nodes.content.replaceChildren(section);
+        }
+
+        function validatePreview(preview) {
+          const source = asObject(preview) || {};
+          const security = asObject(source.security) || {};
+          const operation = firstText(source.operation).toLowerCase();
+          const missing = [];
+          if (!firstText(source.accountLabel)) missing.push("账户");
+          if (!firstText(security.name)) missing.push("证券名称");
+          if (!firstText(security.fullCode, security.code)) missing.push("证券代码");
+          if (security.market === undefined || security.market === null || Number(security.market) <= 0) missing.push("证券市场");
+          if (!["place", "cancel", "modify"].includes(operation)) missing.push("操作类型");
+          if (operation === "place") {
+            if (!firstText(source.actionType)) missing.push("交易方向");
+            if (!(Number(source.price) > 0)) missing.push("价格");
+            if (!(Number(source.amount) > 0)) missing.push("数量");
+          }
+          if (["cancel", "modify"].includes(operation)) {
+            if (!firstText(source.orderRef)) missing.push("委托引用");
+            if (!(Number(source.originalPrice) > 0)) missing.push("原价格");
+            if (!(Number(source.originalAmount) > 0)) missing.push("原数量");
+            const filled = Number(source.filledAmount);
+            const original = Number(source.originalAmount);
+            const remaining = Number(source.remainingAmount);
+            if (!Number.isFinite(filled) || filled < 0 || filled > original) missing.push("已成交数量");
+            if (!Number.isFinite(remaining) || remaining < 0 || Math.abs((original - filled) - remaining) > 0.000001) missing.push("剩余数量");
+            if (!["B", "S"].includes(firstText(source.direction).toUpperCase())) missing.push("交易方向");
+          }
+          if (operation === "modify") {
+            if (!(Number(source.newPrice) > 0)) missing.push("新价格");
+          }
+          return { ok: missing.length === 0, missing };
+        }
+
+        async function executeAction(button, checkbox) {
+          if (busy || !checkbox.checked || !privateContext.uiActionToken || !privateContext.approvalId) return;
+          busy = true;
+          button.disabled = true;
+          checkbox.disabled = true;
+          const token = privateContext.uiActionToken;
+          const approvalId = privateContext.approvalId;
+          const tool = privateContext.executeTool;
+          privateContext = Object.freeze({});
+          setNotice("请转到同花顺桌面的原生确认窗口；未选择“是”不会派发交易指令。", "danger");
+          try {
+            const result = await callTool(tool, { approvalId, uiActionToken: token });
+            const toolError = readToolError(result);
+            if (toolError) throw new Error(toolError);
+            if (!consume(result)) throw new Error("交易工具没有返回可确认的成功结果，请先在同花顺客户端核对委托状态。");
+          } catch (error) {
+            renderOutcome({ message: errorMessage(error) }, false);
+          } finally {
+            busy = false;
+          }
+        }
+
+        function renderOutcome(payload, success) {
+          nodes.title.textContent = success ? "操作已提交" : "操作未完成";
+          nodes.subtitle.textContent = success ? "请在同花顺客户端核对最终状态" : "未确认提交成功，请先检查客户端状态";
+          setNotice(firstText(payload.message, payload.notice, success ? "操作请求已发送。" : "操作失败。"), success ? "success" : "danger");
+          renderSummary(selectSummary(payload));
+          nodes.content.replaceChildren(makeElement("div", "empty", success ? "请勿仅凭此提示判断成交，最终结果以同花顺客户端为准。" : "不要盲目重复提交；请先核对委托与客户端状态。"));
+          notifyHeight();
+        }
+
+        function renderState(payload) {
+          const entries = Object.entries(selectSummary(payload)).filter(([key, value]) => !isSensitiveKey(key) && isDisplayValue(value));
+          if (!entries.length) return renderEmpty("暂无可展示的交易状态。");
+          nodes.content.replaceChildren(makeElement("div", "empty", "交易状态已更新，请核对上方摘要。"));
+        }
+
+        function renderEmpty(message) { nodes.content.replaceChildren(makeElement("div", "empty", message)); }
+        function selectArray(payload, keys) { for (const key of keys) if (Array.isArray(payload[key])) return payload[key]; return []; }
+        function selectSummary(payload) {
+          for (const candidate of [payload.summary, payload.assets, payload.state, payload.overview]) if (asObject(candidate)) return candidate;
+          const result = {};
+          for (const [key, value] of Object.entries(payload)) if (!isSensitiveKey(key) && isDisplayValue(value)) result[key] = value;
+          return result;
+        }
+
+        function callTool(name, args) {
+          if (window.parent !== window) {
+            const id = requestId++;
+            window.parent.postMessage({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } }, "*");
+            return new Promise((resolve, reject) => pending.set(id, { resolve, reject }));
+          }
+          return window.openai?.callTool
+            ? window.openai.callTool(name, args)
+            : Promise.reject(new Error("当前宿主不支持组件内交易工具调用。"));
+        }
+
+        function formatValue(value, key = "") {
+          if (value === null || value === undefined || value === "") return "—";
+          if (typeof value === "boolean") {
+            if (/loggedIn/i.test(key)) return value ? "已登录" : "未登录";
+            if (/running/i.test(key)) return value ? "运行中" : "未运行";
+            if (/accepted/i.test(key)) return value ? "已受理" : "未受理";
+            if (/active/i.test(key)) return value ? "可操作" : "不可操作";
+            return value ? "是" : "否";
+          }
+          if (/^(market|securityMarket|hostMarketCode)$/i.test(key) && typeof value === "number") return ({ 1: "沪深市场", 2: "港股", 3: "美股" })[value] || "其他市场";
+          if (typeof value === "number") {
+            const money = /(?:asset|balance|cash|value|profit|price|cost|margin)$/i.test(key) || /^availableAmount$/i.test(key);
+            const fixedMoney = /(?:asset|balance|cash|profit|margin)$/i.test(key) || /^availableAmount$/i.test(key);
+            const digits = fixedMoney ? 2 : (Number.isInteger(value) ? 0 : 3);
+            const numericValue = money ? Math.abs(value) : value;
+            const formatted = new Intl.NumberFormat("zh-CN", { minimumFractionDigits: fixedMoney ? 2 : 0, maximumFractionDigits: digits }).format(numericValue);
+            if (money) return `${value < 0 ? "-" : ""}¥${formatted}`;
+            if (/percent|rate/i.test(key)) return `${formatted}%`;
+            return formatted;
+          }
+          if (/AtUtc$/i.test(key)) {
+            const date = new Date(String(value));
+            if (!Number.isNaN(date.getTime())) return new Intl.DateTimeFormat("zh-CN", { dateStyle: "short", timeStyle: "medium" }).format(date);
+          }
+          return displayValues[String(value)] || String(value);
+        }
+
+        function labelFor(key) { return labels[key] || "信息"; }
+        function valueTone(value) {
+          const number = numberValue(value);
+          if (number < 0) return "negative-value";
+          if (number > 0 && typeof value === "number") return "positive-value";
+          return "";
+        }
+        function numberValue(value) { const number = Number(value); return Number.isFinite(number) ? number : 0; }
+        function firstDefined(...values) { return values.find(value => value !== undefined && value !== null && value !== ""); }
+        function isSensitiveKey(key) { return /token|secret|password|usekey|credential|cookie|authorization|handle|path|accountRef|orderRef|approvalId|clientRequestId|ticketId/i.test(String(key)); }
+        function isDisplayValue(value) { return value === null || ["string", "number", "boolean"].includes(typeof value); }
+        function setNotice(text, kind = "") { nodes.notice.textContent = text || ""; nodes.notice.className = `notice${kind ? ` ${kind}` : ""}`; }
+        function errorMessage(error) { return error instanceof Error ? error.message : String(error?.message || error || "操作失败"); }
+        function readToolError(raw, depth = 0) {
+          if (depth > 6) return "";
+          const value = asObject(raw);
+          if (!value) return "";
+          if (value.isError === true) {
+            const content = Array.isArray(value.content) ? value.content : [];
+            return firstText(...content.map(item => firstText(asObject(item)?.text)), value.message, "交易工具返回失败。");
+          }
+          for (const key of ["result", "params", "toolOutput", "mcp_tool_result", "call_tool_result"]) {
+            const nested = readToolError(value[key], depth + 1);
+            if (nested) return nested;
+          }
+          return "";
+        }
+        function firstText(...values) { return values.find(value => typeof value === "string" && value.trim()) || ""; }
+        function asObject(value) { return value !== null && typeof value === "object" && !Array.isArray(value) ? value : null; }
+        function makeElement(tag, className, text) { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; }
+        function byId(id) { const node = document.getElementById(id); if (!node) throw new Error(`Missing element: ${id}`); return node; }
+        function notifyHeight() { requestAnimationFrame(() => window.openai?.notifyIntrinsicHeight?.()); }
+      })();
+    </script>
+  </body>
+</html>

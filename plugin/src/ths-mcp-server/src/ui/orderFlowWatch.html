@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f1115;
+      --surface: #151820;
+      --surface-2: #1b1f29;
+      --surface-3: #202531;
+      --line: #2b3140;
+      --line-soft: #232936;
+      --text: #f3f6fb;
+      --muted: #8d98aa;
+      --muted-2: #657084;
+      --rise: #ff5b64;
+      --rise-soft: rgba(255, 91, 100, .14);
+      --fall: #23c981;
+      --fall-soft: rgba(35, 201, 129, .13);
+      --accent: #7d9cff;
+      --accent-soft: rgba(125, 156, 255, .13);
+      --warning: #f5bd52;
+      --row-height: 30px;
+      font-family: "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-width: 660px; background: transparent; color: var(--text); }
+    button, select, input { font: inherit; }
+    button { color: inherit; }
+    .terminal {
+      min-height: 650px;
+      height: min(690px, 78vh);
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      overflow: hidden;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) 34px;
+    }
+    .topbar {
+      min-height: 66px;
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface);
+      display: grid;
+      grid-template-columns: minmax(560px, 1fr) auto;
+      gap: 12px;
+      align-items: center;
+    }
+    .topbar > section:first-child { min-width: 0; display: flex; align-items: center; gap: 14px; }
+    .security-line { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 0 0 auto; }
+    .market-chip {
+      flex: 0 0 auto;
+      padding: 4px 7px;
+      border: 1px solid #3c465a;
+      border-radius: 6px;
+      color: #b7c4d8;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .security-name { margin: 0; font-size: 19px; line-height: 1.2; font-weight: 760; white-space: nowrap; }
+    .security-code { color: var(--muted); font-size: 13px; margin-left: 6px; font-weight: 560; }
+    .price-block { display: flex; align-items: baseline; gap: 9px; margin: 0; padding-left: 14px; border-left: 1px solid var(--line); white-space: nowrap; }
+    .latest { font: 760 27px/1 "Microsoft YaHei UI", sans-serif; letter-spacing: -.5px; }
+    .change { font-size: 14px; font-weight: 700; }
+    .rise { color: var(--rise); }
+    .fall { color: var(--fall); }
+    .neutral { color: var(--muted); }
+    .stats { display: flex; gap: 11px; margin: 0; color: var(--muted); font-size: 10px; white-space: nowrap; }
+    .stats strong { color: #cbd3df; margin-left: 4px; font-weight: 650; }
+    .actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+    .status-pill, .control, .filter-select, .filter-input {
+      height: 31px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      border-radius: 8px;
+      color: #c8d0dc;
+      font-size: 12px;
+    }
+    .status-pill { display: inline-flex; align-items: center; gap: 7px; padding: 0 10px; }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warning); box-shadow: 0 0 0 3px rgba(245, 189, 82, .1); }
+    .status-pill.online .status-dot { background: var(--fall); box-shadow: 0 0 0 3px rgba(35, 201, 129, .12); }
+    .status-pill.offline .status-dot { background: var(--rise); box-shadow: 0 0 0 3px rgba(255, 91, 100, .12); }
+    .control { padding: 0 12px; cursor: pointer; transition: border-color .15s, background .15s; }
+    .control:hover { border-color: #4b5870; background: var(--surface-3); }
+    .control.active { border-color: var(--accent); color: #dce4ff; background: var(--accent-soft); }
+    .filter-select { padding: 0 28px 0 9px; color: #aeb8c8; }
+    .filter-input { width: 98px; padding: 0 9px; outline: none; }
+    .filter-input:focus { border-color: var(--accent); }
+    .workspace {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(310px, 1.05fr) minmax(210px, .65fr) minmax(330px, 1.15fr);
+      background: var(--bg);
+    }
+    .panel { min-width: 0; min-height: 0; display: grid; grid-template-rows: 46px 30px minmax(0, 1fr); border-right: 1px solid var(--line); }
+    .panel:last-child { border-right: 0; }
+    .panel-head { padding: 0 14px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); background: var(--surface); }
+    .panel-title { font-size: 14px; font-weight: 730; }
+    .panel-meta { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+    .table-head, .stream-row {
+      display: grid;
+      align-items: center;
+      min-width: 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .orders .table-head, .orders .stream-row { grid-template-columns: 68px 42px minmax(70px, 1fr) minmax(70px, 1fr) 54px; }
+    .tape .table-head, .tape .stream-row { grid-template-columns: 67px 42px 38px minmax(66px, .8fr) minmax(66px, .9fr) minmax(76px, 1fr); }
+    .table-head { height: 30px; padding: 0 11px; color: var(--muted); background: #12151b; border-bottom: 1px solid var(--line-soft); font-size: 10px; font-weight: 650; }
+    .table-head span:not(:first-child), .stream-row span:not(:first-child) { text-align: right; }
+    .stream { min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: #424a5a transparent; }
+    .stream-row { min-height: var(--row-height); padding: 0 11px; color: #d9dfE8; border-bottom: 1px solid rgba(43, 49, 64, .55); font-size: 11px; }
+    .stream-row:hover { background: rgba(255, 255, 255, .025); }
+    .tape .stream-row.trade-buy { background: rgba(255, 91, 100, .045); }
+    .tape .stream-row.cancel-row { background: rgba(35, 201, 129, .055); }
+    .stream-row.fresh { animation: fresh 1.5s ease-out; }
+    @keyframes fresh { from { background: var(--accent-soft); } to { background: transparent; } }
+    .stream-row .side { font-weight: 760; }
+    .stream-row .time { color: #9ca7b7; }
+    .stream-row .muted { color: var(--muted-2); }
+    .kind-badge { justify-self: end; display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 18px; border-radius: 4px; font-size: 9px; font-weight: 700; }
+    .kind-badge.trade { color: #b9c8ff; background: var(--accent-soft); }
+    .kind-badge.cancel { color: #f3c976; background: rgba(245, 189, 82, .12); }
+    .book { grid-template-rows: 46px 30px minmax(0, 1fr); }
+    .book .table-head, .book-row { grid-template-columns: 50px minmax(76px, 1fr) minmax(72px, 1fr); }
+    .book-body { min-height: 0; overflow: hidden; padding: 6px 8px; background: #11141a; }
+    .book-row { position: relative; height: 40px; display: grid; align-items: center; border-bottom: 1px solid rgba(43, 49, 64, .48); font-size: 11px; font-variant-numeric: tabular-nums; }
+    .book-row:last-child { border-bottom: 0; }
+    .book-row.current { background: rgba(125, 156, 255, .07); }
+    .book-row.current .book-price { color: #dce4ff; }
+    .book-cell { position: relative; z-index: 1; padding: 0 5px; }
+    .book-side { text-align: left; font-weight: 720; }
+    .book-volume { text-align: right; color: #cbd3df; }
+    .book-price { text-align: right; color: #e8edf5; font-weight: 720; }
+    .depth-bar { position: absolute; right: 4px; top: 8px; bottom: 8px; opacity: .28; border-radius: 3px; }
+    .depth-bar.buy { background: var(--fall); }
+    .depth-bar.sell { background: var(--rise); }
+    .book-row.latest-row { height: 48px; margin: 2px -8px; padding: 0 8px; grid-template-columns: 50px minmax(76px, 1fr) minmax(72px, 1fr); background: rgba(125, 156, 255, .075); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .book-row.latest-row .book-price { font-size: 20px; color: var(--text); }
+    .tabs { display: flex; gap: 4px; }
+    .tab { height: 25px; padding: 0 9px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-size: 11px; cursor: pointer; }
+    .tab.active { color: #dce4ff; background: var(--accent-soft); }
+    .empty { height: 100%; min-height: 140px; display: grid; place-items: center; color: var(--muted-2); font-size: 12px; text-align: center; padding: 20px; }
+    .footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 14px; border-top: 1px solid var(--line); background: #12151b; color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; }
+    .footer strong { color: #cbd3df; font-weight: 650; }
+    .pending { color: var(--warning); }
+    .hidden { display: none !important; }
+    @media (max-width: 820px) {
+      .terminal { height: 720px; }
+      .topbar { grid-template-columns: 1fr; }
+      .actions { justify-content: flex-start; }
+      .topbar > section:first-child { flex-wrap: wrap; }
+      .workspace { overflow-x: auto; grid-template-columns: 320px 220px 350px; }
+    }
+    @media (max-width: 1320px) {
+      .stats span:nth-child(n+3) { display: none; }
+    }
+    @media (max-width: 1180px) {
+      .topbar { grid-template-columns: 1fr; }
+      .actions { justify-content: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <main class="terminal" aria-label="同花顺实时逐笔盯盘">
+    <header class="topbar">
+      <section>
+        <div class="security-line">
+          <span id="market-chip" class="market-chip">沪深</span>
+          <h1 class="security-name"><span id="security-name">实时逐笔盯盘</span><span id="security-code" class="security-code">—</span></h1>
+        </div>
+        <div class="price-block">
+          <strong id="latest" class="latest neutral">—</strong>
+          <span id="change" class="change neutral">等待行情</span>
+        </div>
+        <div class="stats">
+          <span>今开<strong id="open">—</strong></span>
+          <span>最高<strong id="high">—</strong></span>
+          <span>最低<strong id="low">—</strong></span>
+          <span>成交额<strong id="amount">—</strong></span>
+        </div>
+      </section>
+      <section class="actions">
+        <span id="connection" class="status-pill"><i class="status-dot"></i><span id="connection-text">等待连接</span></span>
+        <select id="side-filter" class="filter-select" aria-label="方向筛选">
+          <option value="all">全部方向</option><option value="buy">只看买入</option><option value="sell">只看卖出</option>
+        </select>
+        <input id="volume-filter" class="filter-input" type="number" min="0" step="100" placeholder="最小数量" aria-label="最小数量">
+        <button id="follow" class="control active" type="button">跟随最新</button>
+        <button id="pause" class="control" type="button">暂停</button>
+      </section>
+    </header>
+
+    <section class="workspace">
+      <section class="panel orders">
+        <div class="panel-head"><span class="panel-title">逐笔委托</span><span id="order-count" class="panel-meta">0 条</span></div>
+        <div class="table-head"><span>时间</span><span>方向</span><span>价格</span><span>数量</span><span>序号</span></div>
+        <div id="orders" class="stream"><div class="empty">正在等待逐笔委托…</div></div>
+      </section>
+
+      <section class="panel book">
+        <div class="panel-head"><span class="panel-title">价格轴</span><span class="panel-meta">实时聚合</span></div>
+        <div class="table-head"><span>档位</span><span>价格</span><span>数量</span></div>
+        <div id="book" class="book-body"><div class="empty">收到委托后生成价格轴</div></div>
+      </section>
+
+      <section class="panel tape">
+        <div class="panel-head">
+          <span class="panel-title">成交／撤单联动</span>
+          <nav class="tabs" aria-label="明细筛选">
+            <button class="tab active" data-tab="all" type="button">全部</button>
+            <button class="tab" data-tab="trade" type="button">成交</button>
+            <button class="tab" data-tab="cancel" type="button">撤单</button>
+          </nav>
+        </div>
+        <div class="table-head"><span>时间</span><span>类型</span><span>方向</span><span>价格</span><span>数量</span><span>金额</span></div>
+        <div id="tape" class="stream"><div class="empty">正在等待成交与撤单明细…</div></div>
+      </section>
+    </section>
+
+    <footer class="footer">
+      <span id="stream-status">持续推送尚未开始</span>
+      <span><strong id="event-rate">0</strong> 条/秒 · 延迟 <strong id="latency">—</strong><span id="pending" class="pending hidden"></span></span>
+    </footer>
+  </main>
+
+  <script>
+  "use strict";
+  (() => {
+    const MAX_ITEMS = 5000, MAX_ROWS = 120;
+    const el = id => document.getElementById(id);
+    const ui = {
+      market: el("market-chip"), name: el("security-name"), code: el("security-code"), latest: el("latest"), change: el("change"),
+      open: el("open"), high: el("high"), low: el("low"), amount: el("amount"), connection: el("connection"), connectionText: el("connection-text"),
+      sideFilter: el("side-filter"), volumeFilter: el("volume-filter"), follow: el("follow"), pause: el("pause"), orders: el("orders"), orderCount: el("order-count"),
+      book: el("book"), tape: el("tape"), streamStatus: el("stream-status"), rate: el("event-rate"), latency: el("latency"), pending: el("pending")
+    };
+      const state = {
+      security: null, session: null, socket: null, socketGeneration: 0, reconnectTimer: null, reconnectAttempt: 0, renewedAt: 0,
+      quote: null, orders: [], trades: [], cancels: [], ids: { orders: new Set(), trades: new Set(), cancels: new Set() },
+      paused: false, pendingBatches: [], pendingOverflow: false, follow: true, tab: "all", lastServerAt: 0,
+      eventsThisSecond: 0, currentRate: 0, connectedAt: 0, renderQueued: false, channelState: new Map(), channelLastAt: new Map(),
+      channelSequence: new Map(), droppedCount: new Map(), connectionRevision: 0, gapMessage: ""
+    };
+    const pendingCalls = new Map(); let callId = 1;
+
+    bindHost(); bindControls(); startMeters(); setTimeout(readInitialHostState, 0);
+
+    function bindHost() {
+      window.addEventListener("message", event => {
+        if (event.source !== window.parent) return;
+        const message = object(event.data); if (!message || message.jsonrpc !== "2.0") return;
+        if (typeof message.id === "number" && pendingCalls.has(message.id)) {
+          const call = pendingCalls.get(message.id); pendingCalls.delete(message.id);
+          message.error ? call.reject(message.error) : call.resolve(message.result); return;
+        }
+        if (message.method === "ui/notifications/tool-result") consume(message.params);
+      }, { passive: true });
+      window.addEventListener("openai:set_globals", event => {
+        const detail = object(event.detail), globals = object(detail?.globals);
+        consume(globals?.toolResponseMetadata); consume(globals?.toolOutput);
+      });
+    }
+
+    function bindControls() {
+      ui.pause.addEventListener("click", () => {
+        state.paused = !state.paused; ui.pause.textContent = state.paused ? "继续" : "暂停"; ui.pause.classList.toggle("active", state.paused);
+        if (!state.paused) flushPending(); updateFooter();
+      });
+      ui.follow.addEventListener("click", () => { state.follow = !state.follow; ui.follow.classList.toggle("active", state.follow); ui.follow.textContent = state.follow ? "跟随最新" : "手动浏览"; });
+      ui.sideFilter.addEventListener("change", scheduleRender); ui.volumeFilter.addEventListener("input", scheduleRender);
+      for (const tab of document.querySelectorAll(".tab")) tab.addEventListener("click", () => {
+        state.tab = tab.dataset.tab; for (const item of document.querySelectorAll(".tab")) item.classList.toggle("active", item === tab); scheduleRender();
+      });
+      for (const stream of [ui.orders, ui.tape]) stream.addEventListener("scroll", () => {
+        if (stream.scrollTop > 24 && state.follow) { state.follow = false; ui.follow.classList.remove("active"); ui.follow.textContent = "手动浏览"; }
+      }, { passive: true });
+      document.addEventListener("visibilitychange", () => { if (!document.hidden && !isOpen()) connect(); });
+    }
+
+    function consume(value, depth = 0) {
+      if (depth > 8 || value == null) return false;
+      const source = object(value); if (!source) return false;
+      let changed = false;
+      if (source.view === "orderFlowWatch" && object(source.security)) { applyBootstrap(source); changed = true; }
+      const session = findSession(source); if (session) { acceptSession(session); changed = true; }
+      for (const key of ["structuredContent", "_meta", "result", "mcp_tool_result", "call_tool_result", "toolResponseMetadata", "params", "data", "ui"]) {
+        if (source[key] && consume(source[key], depth + 1)) changed = true;
+      }
+      return changed;
+    }
+
+    function findSession(source) {
+      const candidate = object(source.orderFlowWatch) || object(source.watchSession);
+      if (!candidate || typeof candidate.sessionId !== "string" || typeof candidate.attachToken !== "string" || typeof candidate.webSocketUrl !== "string") return null;
+      return { sessionId: candidate.sessionId, attachToken: candidate.attachToken, webSocketUrl: candidate.webSocketUrl, expiresAtUtc: candidate.expiresAtUtc, tokenRotated: false };
+    }
+
+    function acceptSession(session) {
+      if (state.session?.sessionId === session.sessionId) {
+        if (!state.session.tokenRotated) state.session = session;
+        connect(); return;
+      }
+      if (state.socket) { state.socketGeneration++; try { state.socket.close(); } catch {} state.socket = null; }
+      state.session = session; state.reconnectAttempt = 0; state.channelState.clear(); state.channelLastAt.clear(); state.channelSequence.clear(); state.droppedCount.clear(); connect();
+    }
+
+    function applyBootstrap(data) {
+      state.security = object(data.security) || state.security; updateSecurity();
+      if (object(data.quote)) applyQuote(data.quote);
+      addItems("orders", Array.isArray(data.orders) ? data.orders : [], false);
+      addItems("trades", Array.isArray(data.trades) ? data.trades : [], false);
+      addItems("cancels", Array.isArray(data.cancels) ? data.cancels : [], false);
+      scheduleRender();
+    }
+
+    function connect() {
+      if (!state.session || isSocketActive() || document.hidden) return;
+      clearTimeout(state.reconnectTimer); const generation = ++state.socketGeneration;
+      setConnection("connecting", state.reconnectAttempt ? "正在重连" : "正在连接");
+      const session = { ...state.session };
+      const ticketProtocol = `ths-watch-ticket.${session.sessionId}.${session.attachToken}`;
+      let socket; try { socket = new WebSocket(session.webSocketUrl, ["ths-watch-v1", ticketProtocol]); } catch { scheduleReconnect(); return; }
+      state.socket = socket;
+      socket.addEventListener("message", event => { if (generation === state.socketGeneration) handleSocketMessage(event.data, session.sessionId); });
+      socket.addEventListener("close", () => { if (generation === state.socketGeneration) { state.socket = null; setConnection("offline", "连接已断开"); scheduleReconnect(); } });
+      socket.addEventListener("error", () => { if (generation === state.socketGeneration) setConnection("offline", "连接异常"); });
+    }
+
+    function handleSocketMessage(raw, expectedSessionId) {
+      let message; try { message = JSON.parse(raw); } catch { return; }
+      const type = message?.type;
+      if (type === "attached") {
+        if (message.sessionId !== expectedSessionId || state.session?.sessionId !== expectedSessionId) { try { state.socket?.close(); } catch {} return; }
+        if (typeof message.nextAttachToken === "string") { state.session.attachToken = message.nextAttachToken; state.session.tokenRotated = true; }
+        const revision = Number(message.connectionRevision || 0); if (revision > 1) state.gapMessage = "连接已恢复并回补近期数据；较长断线可能存在缺口";
+        state.connectionRevision = revision; state.reconnectAttempt = 0; state.connectedAt = Date.now(); setConnection("connecting", "正在建立数据通道"); updateSecurity(message.security); return;
+      }
+      if (type === "bootstrap") { const data = object(message.data); if (data) applyBootstrap(data); return; }
+      if (type === "channel_state") {
+        const kind = String(message.kind || ""), active = !!message.active; state.channelState.set(kind, active); state.channelLastAt.set(kind, Date.now()); updateConnectionSummary();
+        if (!active && ["level2_order", "level2_trade", "level2_cancel"].includes(kind)) {
+          state.gapMessage = `${channelName(kind)}通道不可用，正在自动重连`;
+          setTimeout(() => { try { state.socket?.close(); } catch {} }, 250);
+        }
+        return;
+      }
+      if (type === "heartbeat" || type === "pong") {
+        state.lastServerAt = Date.now();
+        if (message.kind) { const kind = String(message.kind); state.channelLastAt.set(kind, Date.now()); state.channelState.set(kind, true); updateConnectionSummary(); }
+        return;
+      }
+      if (type === "data") {
+        const kind = String(message.kind || ""), sequence = Number(message.sequence || 0), previousSequence = state.channelSequence.get(kind);
+        state.lastServerAt = Date.now(); state.channelLastAt.set(kind, Date.now()); state.channelState.set(kind, true); updateConnectionSummary(); const items = Array.isArray(message.items) ? message.items : [];
+        if (previousSequence != null && sequence !== previousSequence + 1) state.gapMessage = "检测到实时数据序号中断，部分明细可能缺失";
+        if (sequence > 0) state.channelSequence.set(kind, sequence);
+        const dropped = Number(message.droppedCount || 0), previousDropped = state.droppedCount.get(kind) || 0;
+        if (dropped > previousDropped) state.gapMessage = `接收缓冲已溢出，至少 ${dropped.toLocaleString("zh-CN")} 条旧明细未送达`;
+        state.droppedCount.set(kind, dropped);
+        if (message.serverTimeUtc) updateLatency(message.serverTimeUtc);
+        if (state.paused) {
+          state.pendingBatches.push({ kind: message.kind, items });
+          if (state.pendingBatches.length > 600) { state.pendingBatches.shift(); state.pendingOverflow = true; state.gapMessage = "画面暂停缓冲已溢出，部分旧明细未显示"; }
+          updateFooter(); return;
+        }
+        processBatch(message.kind, items, true); return;
+      }
+      if (type === "error") {
+        setConnection("offline", message.message || "实时连接异常");
+        if (message.code === "invalid_session") renewSession();
+      }
+    }
+
+    function processBatch(kind, items, fresh) {
+      state.eventsThisSecond += items.length;
+      if (kind === "realtime") { const last = items.at(-1); if (last) applyQuote(last); }
+      else if (kind === "level2_order") addItems("orders", items, fresh);
+      else if (kind === "level2_trade") addItems("trades", items, fresh);
+      else if (kind === "level2_cancel") addItems("cancels", items, fresh);
+      scheduleRender();
+    }
+
+    function addItems(target, items, fresh) {
+      const normalized = [];
+      for (let index = 0; index < items.length; index++) {
+        const item = normalizeItem(items[index], target, index, fresh); if (!item || state.ids[target].has(item.id)) continue;
+        state.ids[target].add(item.id); normalized.push(item);
+      }
+      if (!normalized.length) return;
+      normalized.sort((a, b) => b.timeValue - a.timeValue); state[target] = normalized.concat(state[target]);
+      if (state[target].length > MAX_ITEMS) {
+        const removed = state[target].splice(MAX_ITEMS); for (const item of removed) state.ids[target].delete(item.id);
+      }
+    }
+
+    function normalizeItem(raw, kind, index, fresh) {
+      const source = object(raw); if (!source) return null; const values = object(source.values) || source;
+      const timestamp = source.timestampUtc || value(values, "date_time", "tradeTime", "trade_time", "requestTime", "cancelTime", "time");
+      const date = timestamp ? new Date(timestamp) : new Date(); const timeValue = Number.isFinite(date.getTime()) ? date.getTime() : Date.now();
+      const price = number(value(values, "price", "latest", "buy_in"));
+      const volume = number(value(values, "volume", "transaction_volume", "amountVolume", "entrustVolume"));
+      const amount = number(value(values, "amount", "transaction_amount")) || ((price || 0) * (volume || 0));
+      const side = normalizeSide(value(values, "side", "raw_side", "volclass", "buy_in"));
+      const sequence = String(value(values, "sequence_no", "orderNo", "orderId", "source_tick_id") ?? "—");
+      const id = String(source.id || `${kind}:${timeValue}:${price}:${volume}:${side}:${sequence}:${index}`);
+      return { id, kind, timestamp: date, timeValue, price, volume, amount, side, sequence, fresh: !!fresh };
+    }
+
+    function applyQuote(raw) {
+      const source = object(raw), values = object(source?.values) || source; if (!values) return;
+      const latest = number(value(values, "latest", "price", "close")), previous = state.quote || {};
+      state.quote = { ...previous,
+        latest: latest ?? previous.latest,
+        change: number(value(values, "rise_amount", "change")) ?? previous.change,
+        percent: number(value(values, "rise_percentage", "changePercent")) ?? previous.percent,
+        open: number(value(values, "open")) ?? previous.open,
+        high: number(value(values, "high")) ?? previous.high,
+        low: number(value(values, "low")) ?? previous.low,
+        amount: number(value(values, "transaction_amount", "amount")) ?? previous.amount,
+        bidLevels: normalizeDepthLevels(value(values, "bidLevels", "bid_levels")) ?? previous.bidLevels,
+        askLevels: normalizeDepthLevels(value(values, "askLevels", "ask_levels")) ?? previous.askLevels };
+      updateQuote();
+    }
+
+    function normalizeDepthLevels(raw) {
+      if (!Array.isArray(raw)) return null;
+      const rows = raw.map(item => ({ price: number(value(item, "price", "latest")), volume: number(value(item, "volume", "amount")) }))
+        .filter(item => item.price > 0 && item.volume >= 0);
+      return rows;
+    }
+
+    function updateSecurity(security) {
+      if (object(security)) state.security = security; const item = state.security; if (!item) return;
+      ui.name.textContent = item.name || item.code || "实时逐笔盯盘"; ui.code.textContent = item.fullCode || item.hostFullCode || item.code || "—";
+      ui.market.textContent = Number(item.market) === 2 ? "港股" : Number(item.market) === 3 ? "美股" : "沪深";
+    }
+
+    function updateQuote() {
+      const quote = state.quote; if (!quote) return; const direction = (quote.change ?? quote.percent ?? 0) >= 0 ? "rise" : "fall";
+      ui.latest.textContent = price(quote.latest); ui.latest.className = `latest ${direction}`;
+      const parts = []; if (quote.change != null) parts.push(signed(quote.change)); if (quote.percent != null) parts.push(`${signed(quote.percent)}%`);
+      ui.change.textContent = parts.join("  ") || "实时行情"; ui.change.className = `change ${direction}`;
+      ui.open.textContent = price(quote.open); ui.high.textContent = price(quote.high); ui.low.textContent = price(quote.low); ui.amount.textContent = compactMoney(quote.amount);
+    }
+
+    function scheduleRender() {
+      if (state.renderQueued) return; state.renderQueued = true;
+      requestAnimationFrame(() => { state.renderQueued = false; renderOrders(); renderBook(); renderTape(); updateFooter(); window.openai?.notifyIntrinsicHeight?.(); });
+    }
+
+    function renderOrders() {
+      const rows = filtered(state.orders).slice(0, MAX_ROWS); ui.orderCount.textContent = `${state.orders.length.toLocaleString("zh-CN")} 条`; ui.orders.replaceChildren();
+      if (!rows.length) { ui.orders.append(empty("正在等待符合条件的逐笔委托…")); return; }
+      const fragment = document.createDocumentFragment(); for (const item of rows) fragment.append(streamRow(item, "order")); ui.orders.append(fragment); if (state.follow) ui.orders.scrollTop = 0;
+    }
+
+    function renderTape() {
+      let rows = state.trades.concat(state.cancels).sort((a, b) => b.timeValue - a.timeValue);
+      if (state.tab === "trade") rows = rows.filter(item => item.kind === "trades"); if (state.tab === "cancel") rows = rows.filter(item => item.kind === "cancels");
+      rows = filtered(rows).slice(0, MAX_ROWS); ui.tape.replaceChildren(); if (!rows.length) { ui.tape.append(empty("正在等待符合条件的成交或撤单…")); return; }
+      const fragment = document.createDocumentFragment(); for (const item of rows) fragment.append(streamRow(item, "tape")); ui.tape.append(fragment); if (state.follow) ui.tape.scrollTop = 0;
+    }
+
+    function streamRow(item, type) {
+      const row = document.createElement("div"); row.className = `stream-row${item.fresh ? " fresh" : ""}${item.kind === "cancels" ? " cancel-row" : item.kind === "trades" && item.side === "buy" ? " trade-buy" : ""}`; item.fresh = false;
+      row.append(cell(time(item.timestamp), "time"));
+      if (type === "tape") { const badge = cell(item.kind === "cancels" ? "撤单" : "成交", `kind-badge ${item.kind === "cancels" ? "cancel" : "trade"}`); row.append(badge); }
+      row.append(cell(item.side === "buy" ? "买" : item.side === "sell" ? "卖" : "—", `side ${item.side === "buy" ? "rise" : item.side === "sell" ? "fall" : "neutral"}`));
+      row.append(cell(price(item.price))); row.append(cell(quantity(item.volume)));
+      row.append(type === "tape" ? cell(compactMoney(item.amount), "muted") : cell(shortSequence(item.sequence), "muted")); return row;
+    }
+
+    function renderBook() {
+      const latest = state.quote?.latest;
+      const sells = (state.quote?.askLevels || []).slice(0, 5).sort((a, b) => b.price - a.price).map(row => ({ price: row.price, sell: row.volume, buy: 0 }));
+      const buys = (state.quote?.bidLevels || []).slice(0, 5).sort((a, b) => b.price - a.price).map(row => ({ price: row.price, buy: row.volume, sell: 0 }));
+      const rows = sells.concat(buys); ui.book.replaceChildren(); if (!rows.length) { ui.book.append(empty("正在等待真实盘口档位…")); return; }
+      const max = Math.max(1, ...rows.map(row => Math.max(row.buy, row.sell))); const fragment = document.createDocumentFragment();
+      sells.forEach((level, index) => fragment.append(bookLevel(level, "sell", sells.length - index, max)));
+      const latestRow = document.createElement("div"); latestRow.className = "book-row latest-row"; latestRow.append(cell("最新", "book-cell neutral"), cell(price(latest), "book-cell book-price"), cell(state.quote?.percent == null ? "—" : `${signed(state.quote.percent)}%`, state.quote?.percent >= 0 ? "book-cell rise" : "book-cell fall")); fragment.append(latestRow);
+      buys.forEach((level, index) => fragment.append(bookLevel(level, "buy", index + 1, max)));
+      ui.book.append(fragment);
+    }
+
+    function bookLevel(level, side, rank, max) {
+      const volume = side === "buy" ? level.buy : level.sell, row = document.createElement("div"); row.className = "book-row";
+      const bar = document.createElement("i"); bar.className = `depth-bar ${side}`; bar.style.width = `${Math.min(68, volume / max * 68)}%`;
+      row.append(bar, cell(`${side === "buy" ? "买" : "卖"}${chineseRank(rank)}`, `book-cell book-side ${side === "buy" ? "fall" : "rise"}`), cell(price(level.price), `book-cell book-price ${side === "buy" ? "fall" : "rise"}`), cell(quantity(volume), "book-cell book-volume")); return row;
+    }
+
+    function chineseRank(rank) { return ["一", "二", "三", "四", "五"][Math.max(0, Math.min(4, rank - 1))]; }
+
+    function filtered(items) {
+      const side = ui.sideFilter.value, minimum = Number(ui.volumeFilter.value || 0);
+      return items.filter(item => (side === "all" || item.side === side) && (item.volume || 0) >= minimum);
+    }
+
+    function flushPending() {
+      const batches = state.pendingBatches.splice(0); for (const batch of batches) processBatch(batch.kind, batch.items, true); state.pendingOverflow = false; scheduleRender();
+    }
+
+    function setConnection(status, label) { ui.connection.className = `status-pill ${status}`; ui.connectionText.textContent = label; updateFooter(); }
+    function updateConnectionSummary() {
+      const required = ["level2_order", "level2_trade", "level2_cancel"], missing = required.filter(kind => !state.channelState.get(kind));
+      if (!missing.length) setConnection(state.gapMessage ? "connecting" : "online", state.gapMessage ? "持续推送中 · 数据有缺口" : "持续推送中");
+      else if (state.channelState.size) setConnection("connecting", `缺少${missing.map(channelName).join("、")}通道`); else if (isSocketActive()) setConnection("connecting", "正在建立数据通道"); else setConnection("offline", "通道不可用");
+    }
+    function updateFooter() {
+      const total = state.orders.length + state.trades.length + state.cancels.length;
+      ui.streamStatus.textContent = state.gapMessage || (state.paused ? "画面已暂停，后台仍在接收数据" : isOpen() ? `持续推送中 · 已接收 ${total.toLocaleString("zh-CN")} 条` : "实时连接正在恢复");
+      ui.streamStatus.classList.toggle("pending", !!state.gapMessage);
+      const pending = state.pendingBatches.reduce((sum, batch) => sum + batch.items.length, 0); ui.pending.classList.toggle("hidden", !pending); ui.pending.textContent = pending ? ` · 待显示 ${pending}${state.pendingOverflow ? "+" : ""} 条` : "";
+    }
+    function startMeters() {
+      setInterval(() => {
+        state.currentRate = state.eventsThisSecond; state.eventsThisSecond = 0; ui.rate.textContent = String(state.currentRate);
+        if (isOpen()) { try { state.socket.send(JSON.stringify({ action: "ping" })); } catch {} }
+        const now = Date.now();
+        for (const kind of ["level2_order", "level2_trade", "level2_cancel"]) {
+          if (!state.channelState.get(kind) || now - (state.channelLastAt.get(kind) || 0) <= 25000) continue;
+          state.channelState.set(kind, false); state.gapMessage = `${channelName(kind)}通道超时，正在自动重连并回补`;
+          try { state.socket?.close(); } catch {} break;
+        }
+        updateConnectionSummary();
+      }, 1000);
+    }
+    function updateLatency(serverTime) { const value = Date.now() - new Date(serverTime).getTime(); ui.latency.textContent = Number.isFinite(value) && value >= 0 ? `${Math.min(value, 9999)} 毫秒` : "—"; }
+    function scheduleReconnect() {
+      if (!state.session || document.hidden) return; clearTimeout(state.reconnectTimer);
+      if (state.reconnectAttempt >= 2) { renewSession(); return; }
+      const delay = Math.min(15000, 800 * 2 ** Math.min(5, state.reconnectAttempt++)); state.reconnectTimer = setTimeout(connect, delay);
+    }
+    async function renewSession() {
+      if (!state.security || document.hidden) return;
+      const remaining = 30000 - (Date.now() - state.renewedAt);
+      if (remaining > 0) { clearTimeout(state.reconnectTimer); state.reconnectTimer = setTimeout(renewSession, remaining + 50); return; }
+      state.renewedAt = Date.now();
+      try { const result = await callTool("ths_order_flow_watch", { query: state.security.fullCode || state.security.code, market: Number(state.security.market || 1), historyLimit: 100 }); consume(result); }
+      catch { setConnection("offline", "会话正在恢复"); clearTimeout(state.reconnectTimer); state.reconnectTimer = setTimeout(renewSession, 5000); }
+    }
+    function callTool(name, args) {
+      if (window.parent !== window) { const id = callId++; window.parent.postMessage({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } }, "*"); return new Promise((resolve, reject) => pendingCalls.set(id, { resolve, reject })); }
+      return window.openai?.callTool ? window.openai.callTool(name, args) : Promise.reject(new Error("当前宿主不支持组件调用。"));
+    }
+    function readInitialHostState() { consume(window.openai?.toolResponseMetadata); consume(window.openai?.toolOutput); }
+    function isOpen() { return state.socket?.readyState === WebSocket.OPEN; }
+    function isSocketActive() { return state.socket?.readyState === WebSocket.OPEN || state.socket?.readyState === WebSocket.CONNECTING; }
+
+    function channelName(kind) { return kind === "level2_order" ? "委托" : kind === "level2_trade" ? "成交" : kind === "level2_cancel" ? "撤单" : "行情"; }
+
+    function object(value) { return value !== null && typeof value === "object" && !Array.isArray(value) ? value : null; }
+    function value(source, ...keys) { for (const key of keys) if (source && source[key] != null && source[key] !== "") return source[key]; return null; }
+    function number(value) { if (value == null || value === "") return null; const n = Number(String(value).replace(/,/g, "")); return Number.isFinite(n) ? n : null; }
+    function normalizeSide(raw) { const text = String(raw ?? "").trim().toLowerCase(); if (["b", "buy", "1", "买", "买入", "主动买"].includes(text)) return "buy"; if (["s", "sell", "2", "卖", "卖出", "主动卖"].includes(text)) return "sell"; return "unknown"; }
+    function cell(text, className = "") { const span = document.createElement("span"); span.className = className; span.textContent = text; return span; }
+    function empty(text) { const node = document.createElement("div"); node.className = "empty"; node.textContent = text; return node; }
+    function price(value) { return value == null ? "—" : new Intl.NumberFormat("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 3 }).format(value); }
+    function quantity(value) { return value == null ? "—" : new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 0 }).format(value); }
+    function compactMoney(value) { return value == null ? "—" : new Intl.NumberFormat("zh-CN", { notation: "compact", maximumFractionDigits: 2 }).format(value); }
+    function signed(value) { return `${value >= 0 ? "+" : ""}${price(value)}`; }
+    function time(date) { return new Intl.DateTimeFormat("zh-CN", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).format(date); }
+    function shortSequence(value) { const text = String(value); return text.length > 8 ? text.slice(-8) : text; }
+  })();
+  </script>
+</body>
+</html>

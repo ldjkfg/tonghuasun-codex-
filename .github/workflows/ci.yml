@@ -1,0 +1,47 @@
+name: 持续集成
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: plugin/src/ths-mcp-server/package-lock.json
+
+      - name: 检查公开边界
+        shell: pwsh
+        run: ./scripts/Test-PublicBoundary.ps1
+
+      - name: 测试配置器和界面
+        working-directory: plugin/src/ths-mcp-server
+        run: npm ci && npm test
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 测试 Python SDK
+        shell: bash
+        run: |
+          export PYTHONPATH="$PWD/plugin/tonghuasun-codex/sdk/python/src"
+          python -m unittest discover plugin/tonghuasun-codex/sdk/python/tests -v
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2

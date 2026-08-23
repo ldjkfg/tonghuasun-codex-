@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "releaseVersion": "0.2.2",
+  "generatedAtUtc": "2026-08-23T07:41:47.0192888Z",
+  "files": [
+    {
+      "name": "Microsoft.Extensions.Logging.Abstractions.dll",
+      "size": 63600,
+      "sha256": "fef2acbc613d93534443f92c83023801d25f888bcc57f25f7cc018dbf26e99df"
+    },
+    {
+      "name": "Npgsql.dll",
+      "size": 1308160,
+      "sha256": "7450c4238a1e3c15ddc1b559f8b27671ecbe9eadb8e0a1bc8e3a326b5e26e202"
+    },
+    {
+      "name": "System.Runtime.CompilerServices.Unsafe.dll",
+      "size": 18024,
+      "sha256": "a533a809b4bb8b0272c7338fa2d455eaa75eb38d8a094e9c3a6baf7e626f5c8f"
+    },
+    {
+      "name": "ThsPlugin.Abstractions.dll",
+      "size": 10240,
+      "sha256": "af0852d91e5d9fd9d3df62c2db65c16c167876ed07c6004debfc48b91981c5bb"
+    },
+    {
+      "name": "ThsPlugin.Adapters.Hevo.dll",
+      "size": 544256,
+      "sha256": "4ddc46b0d5fe347c3f0e321a1cc5b7ef911f78597c5507d71cb14b051c900e1d"
+    },
+    {
+      "name": "ThsPlugin.Application.dll",
+      "size": 8192,
+      "sha256": "06943ab34f28a0ceaf740b3ec267cdf0138d22e2a3d3f043686109dea4d6339f"
+    },
+    {
+      "name": "ThsPlugin.Contracts.dll",
+      "size": 101888,
+      "sha256": "73e56bee06745f1b2a0d9a19544c25f431fd06e56470f2343c843b9c9d56189e"
+    },
+    {
+      "name": "ThsPlugin.Plugin.deps.json",
+      "size": 4394,
+      "sha256": "185578a8ff21088b16fb0495aa197ad4ef47c9361fc661b8244e0be4357cfc66"
+    },
+    {
+      "name": "ThsPlugin.Plugin.dll",
+      "size": 5011968,
+      "sha256": "82d447e97c6d433e46f0346734a3d05403172fb77fe41d683edb2ea694702404"
+    }
+  ]
+}
