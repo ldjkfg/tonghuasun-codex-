@@ -1,3 +1,5 @@
+# 仓库已经迁移到:https://github.com/zhuyifang/tonghuaxun-agent.git
+# 请clone新仓库:https://github.com/zhuyifang/tonghuaxun-agent.git
 # tonghuasun-codex
 
 tonghuasun-codex 将本机同花顺行情、账户资料和实时数据接入 Codex，并提供
